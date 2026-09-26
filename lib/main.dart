@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'screens/customer_details_screen.dart';
+
 void main() {
   runApp(const TailorGoApp());
 }
@@ -47,18 +49,18 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     }
   }
 
+  void _openMeasurement() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const CustomerDetailsScreen(),
+      ),
+    );
+  }
+
   void _onBottomNavigationTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
-  }
-
-  void _startMeasurement() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Measurement feature coming next.'),
-      ),
-    );
   }
 
   @override
@@ -76,7 +78,12 @@ class _TailorGoHomeState extends State<TailorGoHome> {
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            14,
+            16,
+            24,
+          ),
           sliver: SliverList(
             delegate: SliverChildListDelegate(
               [
@@ -135,7 +142,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                   ),
                 ),
                 child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
                   children: [
                     Text(
                       'TailorGo',
@@ -267,7 +275,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF172554).withOpacity(0.18),
+            color: const Color(0xFF172554)
+                .withOpacity(0.18),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -300,22 +309,31 @@ class _TailorGoHomeState extends State<TailorGoHome> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 10, 18),
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              20,
+              10,
+              18,
+            ),
             child: Row(
               children: [
                 Expanded(
                   flex: 5,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
+                        padding:
+                        const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(20),
+                          color:
+                          Colors.white.withOpacity(0.14),
+                          borderRadius:
+                          BorderRadius.circular(20),
                         ),
                         child: const Text(
                           'GUIDED MEASUREMENT',
@@ -352,16 +370,20 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                       SizedBox(
                         height: 42,
                         child: ElevatedButton.icon(
-                          onPressed: _startMeasurement,
+                          onPressed: _openMeasurement,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF1D4ED8),
+                            foregroundColor:
+                            const Color(0xFF1D4ED8),
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(
+                            padding:
+                            const EdgeInsets.symmetric(
                               horizontal: 14,
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(13),
+                            shape:
+                            RoundedRectangleBorder(
+                              borderRadius:
+                              BorderRadius.circular(13),
                             ),
                           ),
                           icon: const Icon(
@@ -384,9 +406,11 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                 Expanded(
                   flex: 5,
                   child: _buildAssetImage(
-                    assetPath: 'assets/images/tailor_hero.png',
+                    assetPath:
+                    'assets/images/tailor_hero.png',
                     fit: BoxFit.contain,
-                    fallback: const _HeroImagePlaceholder(),
+                    fallback:
+                    const _HeroImagePlaceholder(),
                   ),
                 ),
               ],
@@ -401,7 +425,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      physics:
+      const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
       childAspectRatio: 2.1,
@@ -411,7 +436,7 @@ class _TailorGoHomeState extends State<TailorGoHome> {
           icon: Icons.straighten_rounded,
           backgroundColor: const Color(0xFFEFF6FF),
           iconColor: const Color(0xFF2563EB),
-          onTap: _startMeasurement,
+          onTap: _openMeasurement,
         ),
         _buildQuickActionCard(
           title: 'Customers',
@@ -469,7 +494,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                 height: 42,
                 decoration: BoxDecoration(
                   color: backgroundColor,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius:
+                  BorderRadius.circular(13),
                 ),
                 child: Icon(
                   icon,
@@ -516,7 +542,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
           style: TextButton.styleFrom(
             padding: EdgeInsets.zero,
             minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            tapTargetSize:
+            MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
             actionText,
@@ -540,26 +567,34 @@ class _TailorGoHomeState extends State<TailorGoHome> {
         children: [
           _buildGarmentCard(
             title: "Women's Dress",
-            imagePath: 'assets/images/women_dress.png',
-            backgroundColor: const Color(0xFFFFF1F2),
+            imagePath:
+            'assets/images/women_dress.png',
+            backgroundColor:
+            const Color(0xFFFFF1F2),
           ),
           const SizedBox(width: 12),
           _buildGarmentCard(
             title: "Men's Shirt",
-            imagePath: 'assets/images/men_shirt.png',
-            backgroundColor: const Color(0xFFEFF6FF),
+            imagePath:
+            'assets/images/men_shirt.png',
+            backgroundColor:
+            const Color(0xFFEFF6FF),
           ),
           const SizedBox(width: 12),
           _buildGarmentCard(
             title: 'Trousers',
-            imagePath: 'assets/images/trousers.png',
-            backgroundColor: const Color(0xFFF0FDF4),
+            imagePath:
+            'assets/images/trousers.png',
+            backgroundColor:
+            const Color(0xFFF0FDF4),
           ),
           const SizedBox(width: 12),
           _buildGarmentCard(
             title: 'Skirt',
-            imagePath: 'assets/images/skirt.png',
-            backgroundColor: const Color(0xFFFFF7ED),
+            imagePath:
+            'assets/images/skirt.png',
+            backgroundColor:
+            const Color(0xFFFFF7ED),
           ),
         ],
       ),
@@ -594,7 +629,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: backgroundColor,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius:
+                    BorderRadius.circular(15),
                   ),
                   child: _buildAssetImage(
                     assetPath: imagePath,
@@ -653,7 +689,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
           const SizedBox(width: 13),
           const Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
                 Text(
                   'New to TailorGo?',
@@ -692,7 +729,11 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     return Image.asset(
       assetPath,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) {
+      errorBuilder: (
+          context,
+          error,
+          stackTrace,
+          ) {
         return fallback;
       },
     );
@@ -728,12 +769,13 @@ class _TailorGoHomeState extends State<TailorGoHome> {
           Expanded(
             child: Center(
               child: GestureDetector(
-                onTap: _startMeasurement,
+                onTap: _openMeasurement,
                 child: Container(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient:
+                    const LinearGradient(
                       colors: [
                         Color(0xFF2563EB),
                         Color(0xFF1D4ED8),
@@ -782,12 +824,15 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     required String label,
     required int index,
   }) {
-    final bool selected = _selectedIndex == index;
+    final bool selected =
+        _selectedIndex == index;
 
     return InkWell(
-      onTap: () => _onBottomNavigationTapped(index),
+      onTap: () =>
+          _onBottomNavigationTapped(index),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment:
+        MainAxisAlignment.center,
         children: [
           Icon(
             icon,
@@ -801,8 +846,9 @@ class _TailorGoHomeState extends State<TailorGoHome> {
             label,
             style: TextStyle(
               fontSize: 10,
-              fontWeight:
-              selected ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: selected
+                  ? FontWeight.w800
+                  : FontWeight.w600,
               color: selected
                   ? const Color(0xFF2563EB)
                   : const Color(0xFF94A3B8),
@@ -814,7 +860,8 @@ class _TailorGoHomeState extends State<TailorGoHome> {
   }
 }
 
-class _HeroImagePlaceholder extends StatelessWidget {
+class _HeroImagePlaceholder
+    extends StatelessWidget {
   const _HeroImagePlaceholder();
 
   @override
@@ -826,7 +873,8 @@ class _HeroImagePlaceholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
       ),
       child: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment:
+        MainAxisAlignment.center,
         children: [
           Icon(
             Icons.design_services_rounded,
