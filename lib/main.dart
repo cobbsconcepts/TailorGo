@@ -2,6 +2,28 @@ import 'package:flutter/material.dart';
 
 import 'screens/customer_details_screen.dart';
 
+class TailorGoColors {
+  static const Color navy = Color(0xFF142A63);
+  static const Color navyDark = Color(0xFF0D1D46);
+  static const Color blue = Color(0xFF2167E8);
+  static const Color blueLight = Color(0xFFEAF2FF);
+
+  static const Color page = Color(0xFFF8FAFE);
+  static const Color text = Color(0xFF10265A);
+  static const Color muted = Color(0xFF60769D);
+  static const Color border = Color(0xFFDDE7F7);
+
+  static const Color peach = Color(0xFFFFF0E6);
+  static const Color green = Color(0xFFEAF8EF);
+  static const Color pink = Color(0xFFFFEAF1);
+  static const Color lavender = Color(0xFFF0ECFF);
+
+  static const Color orange = Color(0xFFF28C28);
+  static const Color greenDark = Color(0xFF32A56A);
+  static const Color pinkDark = Color(0xFFE05A86);
+  static const Color purple = Color(0xFF8067D8);
+}
+
 void main() {
   runApp(const TailorGoApp());
 }
@@ -16,401 +38,388 @@ class TailorGoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        fontFamily: 'Inter',
+        scaffoldBackgroundColor: TailorGoColors.page,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB),
+          seedColor: TailorGoColors.blue,
         ),
-        fontFamily: 'Arial',
       ),
-      home: const TailorGoHome(),
+      home: const HomeScreen(),
     );
   }
 }
 
-class TailorGoHome extends StatefulWidget {
-  const TailorGoHome({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
 
   @override
-  State<TailorGoHome> createState() => _TailorGoHomeState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _TailorGoHomeState extends State<TailorGoHome> {
+class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  String get _greeting {
+  String _greeting() {
     final hour = DateTime.now().hour;
 
     if (hour < 12) {
       return 'Good morning, Tailor';
-    } else if (hour < 17) {
-      return 'Good afternoon, Tailor';
-    } else {
-      return 'Good evening, Tailor';
     }
+
+    if (hour < 17) {
+      return 'Good afternoon, Tailor';
+    }
+
+    return 'Good evening, Tailor';
   }
 
-  void _openMeasurement() {
-    Navigator.of(context).push(
+  void _startMeasurement() {
+    Navigator.push(
+      context,
       MaterialPageRoute(
         builder: (_) => const CustomerDetailsScreen(),
       ),
     );
   }
 
-  void _onBottomNavigationTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  void _showComingSoon(String title) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$title is coming soon.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: TailorGoColors.page,
       body: SafeArea(
-        child: _buildHome(),
-      ),
-      bottomNavigationBar: _buildBottomNavigation(),
-    );
-  }
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate(
+                  [
+                    _buildBrandHeader(),
+                    const SizedBox(height: 20),
 
-  Widget _buildHome() {
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            14,
-            16,
-            24,
-          ),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate(
-              [
-                _buildTopHeader(),
-                const SizedBox(height: 18),
-                _buildSearchBar(),
-                const SizedBox(height: 18),
-                _buildMeasurementHero(),
-                const SizedBox(height: 24),
-                _buildSectionHeader(
-                  title: 'Quick Actions',
-                  actionText: 'See all',
-                ),
-                const SizedBox(height: 12),
-                _buildQuickActions(),
-                const SizedBox(height: 26),
-                _buildSectionHeader(
-                  title: 'Garments',
-                  actionText: 'View all',
-                ),
-                const SizedBox(height: 12),
-                _buildGarments(),
-                const SizedBox(height: 24),
-                _buildLearningCard(),
-                const SizedBox(height: 10),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+                    _buildGreeting(),
+                    const SizedBox(height: 16),
 
-  Widget _buildTopHeader() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xFF172554),
-                      Color(0xFF1E40AF),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(14),
-                  ),
-                ),
-                child: const Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TailorGo',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
+                    _buildSearchBar(),
+                    const SizedBox(height: 18),
+
+                    _buildHeroCard(),
+                    const SizedBox(height: 22),
+
+                    _buildSectionTitle(
+                      'Quick Actions',
+                      null,
                     ),
-                    SizedBox(height: 1),
-                    Text(
-                      "Your tailor's friend",
-                      style: TextStyle(
-                        color: Color(0xFFBFDBFE),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    const SizedBox(height: 12),
+
+                    _buildQuickActions(),
+                    const SizedBox(height: 26),
+
+                    _buildSectionTitle(
+                      'Measure for',
+                      'View all',
                     ),
+                    const SizedBox(height: 12),
+
+                    _buildGarmentGrid(),
+                    const SizedBox(height: 24),
+
+                    _buildLearningCard(),
+                    const SizedBox(height: 22),
+
+                    _buildFooter(),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                _greeting,
-                style: const TextStyle(
-                  color: Color(0xFF111827),
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
+    );
+  }
+
+  // ------------------------------------------------------------
+  // BRAND HEADER
+  // ------------------------------------------------------------
+
+  Widget _buildBrandHeader() {
+    return Container(
+      height: 72,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            TailorGoColors.navy,
+            Color(0xFF1B3C88),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(17),
+        boxShadow: [
+          BoxShadow(
+            color: TailorGoColors.navy.withValues(alpha: 0.16),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 17),
+
+          // TailorGo brand
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'TailorGo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
                 ),
+                const SizedBox(height: 5),
+                Text(
+                  "Your tailor's friend",
+                  style: TextStyle(
+                    color: const Color(0xFFBFD3FF),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.15,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Tailoring icon/vector area
+          Container(
+            width: 54,
+            height: 54,
+            margin: const EdgeInsets.only(right: 9),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.16),
               ),
-            ],
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Transform.rotate(
+                  angle: -0.38,
+                  child: const Icon(
+                    Icons.content_cut_rounded,
+                    color: Color(0xFFFFC7D9),
+                    size: 31,
+                  ),
+                ),
+                Positioned(
+                  bottom: 7,
+                  right: 8,
+                  child: Container(
+                    width: 18,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFD38A),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 7),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------
+  // GREETING
+  // ------------------------------------------------------------
+
+  Widget _buildGreeting() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _greeting(),
+          style: const TextStyle(
+            color: TailorGoColors.text,
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            height: 1.1,
           ),
         ),
-        const SizedBox(width: 10),
-        _buildHeaderIcon(
-          icon: Icons.notifications_none_rounded,
-          onTap: () {},
-        ),
-        const SizedBox(width: 8),
-        _buildHeaderIcon(
-          icon: Icons.person_outline_rounded,
-          onTap: () {},
+        const SizedBox(height: 5),
+        const Text(
+          'Welcome to your studio',
+          style: TextStyle(
+            color: TailorGoColors.muted,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildHeaderIcon({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: const Color(0xFFE2E8F0),
-            ),
-          ),
-          child: Icon(
-            icon,
-            color: const Color(0xFF334155),
-            size: 22,
-          ),
-        ),
-      ),
-    );
-  }
+  // ------------------------------------------------------------
+  // SEARCH
+  // ------------------------------------------------------------
 
   Widget _buildSearchBar() {
     return Container(
-      height: 52,
+      height: 50,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: const Color(0xFFE2E8F0),
+          color: TailorGoColors.border,
         ),
       ),
       child: const Row(
         children: [
-          SizedBox(width: 16),
+          SizedBox(width: 15),
           Icon(
             Icons.search_rounded,
-            color: Color(0xFF64748B),
+            color: TailorGoColors.muted,
             size: 22,
           ),
           SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Search customer or order',
-              style: TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 14,
-              ),
+          Text(
+            'Search customer or order',
+            style: TextStyle(
+              color: TailorGoColors.muted,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          Icon(
-            Icons.tune_rounded,
-            color: Color(0xFF64748B),
-            size: 20,
-          ),
-          SizedBox(width: 14),
         ],
       ),
     );
   }
 
-  Widget _buildMeasurementHero() {
+  // ------------------------------------------------------------
+  // HERO
+  // ------------------------------------------------------------
+
+  Widget _buildHeroCard() {
     return Container(
-      height: 245,
+      height: 190,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF172554),
-            Color(0xFF1D4ED8),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
+        color: const Color(0xFFFFF7EE),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF172554)
-                .withOpacity(0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: TailorGoColors.navy.withValues(alpha: 0.07),
+            blurRadius: 16,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned(
-            top: -50,
-            right: -40,
-            child: Container(
-              width: 170,
-              height: 170,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.05),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -70,
-            left: -30,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.04),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              20,
-              10,
-              18,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding:
-                        const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                          Colors.white.withOpacity(0.14),
-                          borderRadius:
-                          BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'GUIDED MEASUREMENT',
-                          style: TextStyle(
-                            color: Color(0xFFDBEAFE),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Measure a\ncustomer',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 27,
-                          height: 1.02,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.7,
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      const Text(
-                        'Use your phone camera\nto guide the measurement.',
-                        style: TextStyle(
-                          color: Color(0xFFBFDBFE),
-                          fontSize: 12.5,
-                          height: 1.4,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const Spacer(),
-                      SizedBox(
-                        height: 42,
-                        child: ElevatedButton.icon(
-                          onPressed: _openMeasurement,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor:
-                            const Color(0xFF1D4ED8),
-                            elevation: 0,
-                            padding:
-                            const EdgeInsets.symmetric(
-                              horizontal: 14,
-                            ),
-                            shape:
-                            RoundedRectangleBorder(
-                              borderRadius:
-                              BorderRadius.circular(13),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 18,
-                          ),
-                          label: const Text(
-                            'Start Measuring',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+          // FULL IMAGE — no white/square box blocking it.
+          Image.asset(
+            'assets/images/tailor_hero.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) {
+              return Container(
+                color: const Color(0xFFFFF7EE),
+                child: const Center(
+                  child: Icon(
+                    Icons.content_cut_rounded,
+                    color: TailorGoColors.blue,
+                    size: 55,
                   ),
                 ),
-                const SizedBox(width: 4),
-                Expanded(
-                  flex: 5,
-                  child: _buildAssetImage(
-                    assetPath:
-                    'assets/images/tailor_hero.png',
-                    fit: BoxFit.contain,
-                    fallback:
-                    const _HeroImagePlaceholder(),
+              );
+            },
+          ),
+
+          // Very subtle readability gradient.
+          // It does not create a square behind the text.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.88),
+                    Colors.white.withValues(alpha: 0.48),
+                    Colors.transparent,
+                  ],
+                  stops: const [
+                    0.0,
+                    0.42,
+                    0.78,
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Write-up directly over the image.
+          Positioned(
+            left: 18,
+            top: 20,
+            bottom: 18,
+            width: 195,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'Made to fit.',
+                  style: TextStyle(
+                    color: TailorGoColors.navy,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.05,
+                  ),
+                ),
+                const Text(
+                  'Made with confidence.',
+                  style: TextStyle(
+                    color: TailorGoColors.blue,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    height: 1.18,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Measure smarter.\nStitch beautifully.',
+                  style: TextStyle(
+                    color: TailorGoColors.text,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
                   ),
                 ),
               ],
@@ -421,81 +430,126 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     );
   }
 
+  // ------------------------------------------------------------
+  // SECTION TITLE
+  // ------------------------------------------------------------
+
+  Widget _buildSectionTitle(
+      String title,
+      String? action,
+      ) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: TailorGoColors.text,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Spacer(),
+        if (action != null)
+          TextButton(
+            onPressed: () {
+              _showComingSoon('Garment categories');
+            },
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Row(
+              children: [
+                Text(
+                  'View all',
+                  style: TextStyle(
+                    color: TailorGoColors.blue,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(width: 3),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: TailorGoColors.blue,
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------
+  // QUICK ACTIONS
+  // ------------------------------------------------------------
+
   Widget _buildQuickActions() {
     return GridView.count(
       crossAxisCount: 2,
-      shrinkWrap: true,
-      physics:
-      const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 2.1,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.72,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       children: [
-        _buildQuickActionCard(
+        _quickActionCard(
           title: 'Measure Customer',
           icon: Icons.straighten_rounded,
-          backgroundColor: const Color(0xFFEFF6FF),
-          iconColor: const Color(0xFF2563EB),
-          onTap: _openMeasurement,
+          iconColor: TailorGoColors.orange,
+          backgroundColor: TailorGoColors.peach,
+          onTap: _startMeasurement,
         ),
-        _buildQuickActionCard(
+        _quickActionCard(
           title: 'Customers',
           icon: Icons.people_alt_rounded,
-          backgroundColor: const Color(0xFFF0FDF4),
-          iconColor: const Color(0xFF16A34A),
-          onTap: () {},
+          iconColor: TailorGoColors.blue,
+          backgroundColor: TailorGoColors.blueLight,
+          onTap: () => _showComingSoon('Customers'),
         ),
-        _buildQuickActionCard(
+        _quickActionCard(
           title: 'New Order',
-          icon: Icons.post_add_rounded,
-          backgroundColor: const Color(0xFFFFF7ED),
-          iconColor: const Color(0xFFEA580C),
-          onTap: () {},
+          icon: Icons.note_add_rounded,
+          iconColor: TailorGoColors.greenDark,
+          backgroundColor: TailorGoColors.green,
+          onTap: () => _showComingSoon('New Order'),
         ),
-        _buildQuickActionCard(
+        _quickActionCard(
           title: 'Deliveries',
           icon: Icons.local_shipping_rounded,
-          backgroundColor: const Color(0xFFFDF4FF),
-          iconColor: const Color(0xFFA21CAF),
-          onTap: () {},
+          iconColor: TailorGoColors.pinkDark,
+          backgroundColor: TailorGoColors.pink,
+          onTap: () => _showComingSoon('Deliveries'),
         ),
       ],
     );
   }
 
-  Widget _buildQuickActionCard({
+  Widget _quickActionCard({
     required String title,
     required IconData icon,
-    required Color backgroundColor,
     required Color iconColor,
+    required Color backgroundColor,
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
+      color: backgroundColor,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 13,
-            vertical: 10,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color(0xFFE2E8F0),
-            ),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius:
-                  BorderRadius.circular(13),
+                  color: Colors.white.withValues(alpha: 0.72),
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
@@ -508,11 +562,16 @@ class _TailorGoHomeState extends State<TailorGoHome> {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    color: Color(0xFF1E293B),
+                    color: TailorGoColors.text,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
+              ),
+              Icon(
+                Icons.arrow_forward_rounded,
+                color: iconColor,
+                size: 17,
               ),
             ],
           ),
@@ -521,375 +580,406 @@ class _TailorGoHomeState extends State<TailorGoHome> {
     );
   }
 
-  Widget _buildSectionHeader({
-    required String title,
-    required String actionText,
-  }) {
-    return Row(
+  // ------------------------------------------------------------
+  // MEASURE FOR — 2 x 2 GRID
+  // ------------------------------------------------------------
+
+  Widget _buildGarmentGrid() {
+    return GridView.count(
+      crossAxisCount: 2,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.48,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: Color(0xFF111827),
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
+        _garmentCard(
+          title: "Women's Dress",
+          image: 'assets/images/women_dress.png',
+          backgroundColor: TailorGoColors.pink,
         ),
-        const Spacer(),
-        TextButton(
-          onPressed: () {},
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize:
-            MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            actionText,
-            style: const TextStyle(
-              color: Color(0xFF2563EB),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        _garmentCard(
+          title: "Men's Shirt",
+          image: 'assets/images/men_shirt.png',
+          backgroundColor: TailorGoColors.blueLight,
+        ),
+        _garmentCard(
+          title: 'Trousers',
+          image: 'assets/images/trousers.png',
+          backgroundColor: const Color(0xFFFFF4DF),
+        ),
+        _garmentCard(
+          title: 'Skirt',
+          image: 'assets/images/skirt.png',
+          backgroundColor: TailorGoColors.lavender,
         ),
       ],
     );
   }
 
-  Widget _buildGarments() {
-    return SizedBox(
-      height: 158,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        children: [
-          _buildGarmentCard(
-            title: "Women's Dress",
-            imagePath:
-            'assets/images/women_dress.png',
-            backgroundColor:
-            const Color(0xFFFFF1F2),
-          ),
-          const SizedBox(width: 12),
-          _buildGarmentCard(
-            title: "Men's Shirt",
-            imagePath:
-            'assets/images/men_shirt.png',
-            backgroundColor:
-            const Color(0xFFEFF6FF),
-          ),
-          const SizedBox(width: 12),
-          _buildGarmentCard(
-            title: 'Trousers',
-            imagePath:
-            'assets/images/trousers.png',
-            backgroundColor:
-            const Color(0xFFF0FDF4),
-          ),
-          const SizedBox(width: 12),
-          _buildGarmentCard(
-            title: 'Skirt',
-            imagePath:
-            'assets/images/skirt.png',
-            backgroundColor:
-            const Color(0xFFFFF7ED),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGarmentCard({
+  Widget _garmentCard({
     required String title,
-    required String imagePath,
+    required String image,
     required Color backgroundColor,
   }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: 142,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: const Color(0xFFE2E8F0),
+    return GestureDetector(
+      onTap: _startMeasurement,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: TailorGoColors.border,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: TailorGoColors.navy.withValues(alpha: 0.035),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: backgroundColor,
-                    borderRadius:
-                    BorderRadius.circular(15),
-                  ),
-                  child: _buildAssetImage(
-                    assetPath: imagePath,
-                    fit: BoxFit.contain,
-                    fallback: const Icon(
-                      Icons.checkroom_rounded,
-                      color: Color(0xFF64748B),
-                      size: 44,
-                    ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Container(
+                margin: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  image,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) {
+                    return const Center(
+                      child: Icon(
+                        Icons.checkroom_rounded,
+                        color: TailorGoColors.blue,
+                        size: 42,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 4,
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: 3,
+                  right: 9,
+                ),
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: TailorGoColors.text,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF1E293B),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  // ------------------------------------------------------------
+  // LEARNING CARD
+  // ------------------------------------------------------------
 
   Widget _buildLearningCard() {
     return Container(
-      padding: const EdgeInsets.all(17),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFFEAF3FF),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
       ),
       child: Row(
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
+              color: Colors.white.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(15),
             ),
             child: const Icon(
               Icons.school_rounded,
-              color: Color(0xFFEA580C),
-              size: 26,
+              color: TailorGoColors.blue,
+              size: 25,
             ),
           ),
           const SizedBox(width: 13),
           const Expanded(
             child: Column(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'New to TailorGo?',
                   style: TextStyle(
-                    color: Color(0xFF111827),
+                    color: TailorGoColors.text,
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Learn how camera-assisted measurement works.',
+                  'Learn how camera measurement works in a few simple steps.',
                   style: TextStyle(
-                    color: Color(0xFF64748B),
+                    color: TailorGoColors.muted,
                     fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                     height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: Color(0xFF94A3B8),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () {
+              _showComingSoon('Learn More');
+            },
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.75),
+              foregroundColor: TailorGoColors.blue,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Row(
+              children: [
+                Text(
+                  'Learn',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(width: 3),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 14,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAssetImage({
-    required String assetPath,
-    required BoxFit fit,
-    required Widget fallback,
-  }) {
-    return Image.asset(
-      assetPath,
-      fit: fit,
-      errorBuilder: (
-          context,
-          error,
-          stackTrace,
-          ) {
-        return fallback;
-      },
+  // ------------------------------------------------------------
+  // FOOTER
+  // ------------------------------------------------------------
+
+  Widget _buildFooter() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 14,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            TailorGoColors.navy,
+            TailorGoColors.navyDark,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Powered by TailorGo',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Helping tailors measure smarter, work beautifully, '
+                'and bring every design to life.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFFBFD3FF),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildBottomNavigation() {
+  // ------------------------------------------------------------
+  // BOTTOM NAVIGATION
+  // ------------------------------------------------------------
+
+  Widget _buildBottomNavigationBar() {
     return Container(
-      height: 76,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: Color(0xFFE2E8F0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.07),
+            blurRadius: 18,
+            offset: const Offset(0, -5),
           ),
-        ),
+        ],
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildNavItem(
-              icon: Icons.home_rounded,
-              label: 'Home',
-              index: 0,
-            ),
-          ),
-          Expanded(
-            child: _buildNavItem(
-              icon: Icons.people_alt_rounded,
-              label: 'Customers',
-              index: 1,
-            ),
-          ),
-          Expanded(
-            child: Center(
-              child: GestureDetector(
-                onTap: _openMeasurement,
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient:
-                    const LinearGradient(
-                      colors: [
-                        Color(0xFF2563EB),
-                        Color(0xFF1D4ED8),
-                      ],
-                    ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF2563EB)
-                            .withOpacity(0.28),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 76,
+          child: Row(
+            children: [
+              Expanded(
+                child: _bottomNavItem(
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  selected: _selectedIndex == 0,
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = 0;
+                    });
+                  },
+                ),
+              ),
+              Expanded(
+                child: _bottomNavItem(
+                  icon: Icons.people_alt_rounded,
+                  label: 'Customers',
+                  selected: _selectedIndex == 1,
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = 1;
+                    });
+                    _showComingSoon('Customers');
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 76,
+                child: Center(
+                  child: GestureDetector(
+                    onTap: _startMeasurement,
+                    child: Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: TailorGoColors.navy,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: TailorGoColors.navy.withValues(
+                              alpha: 0.25,
+                            ),
+                            blurRadius: 12,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_rounded,
-                    color: Colors.white,
-                    size: 25,
+                      child: const Icon(
+                        Icons.camera_alt_rounded,
+                        color: Colors.white,
+                        size: 27,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              Expanded(
+                child: _bottomNavItem(
+                  icon: Icons.receipt_long_rounded,
+                  label: 'Orders',
+                  selected: _selectedIndex == 2,
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = 2;
+                    });
+                    _showComingSoon('Orders');
+                  },
+                ),
+              ),
+              Expanded(
+                child: _bottomNavItem(
+                  icon: Icons.person_rounded,
+                  label: 'Account',
+                  selected: _selectedIndex == 3,
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = 3;
+                    });
+                    _showComingSoon('Account');
+                  },
+                ),
+              ),
+            ],
           ),
-          Expanded(
-            child: _buildNavItem(
-              icon: Icons.receipt_long_rounded,
-              label: 'Orders',
-              index: 3,
-            ),
-          ),
-          Expanded(
-            child: _buildNavItem(
-              icon: Icons.person_outline_rounded,
-              label: 'Account',
-              index: 4,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildNavItem({
+  Widget _bottomNavItem({
     required IconData icon,
     required String label,
-    required int index,
+    required bool selected,
+    required VoidCallback onTap,
   }) {
-    final bool selected =
-        _selectedIndex == index;
-
     return InkWell(
-      onTap: () =>
-          _onBottomNavigationTapped(index),
+      onTap: onTap,
       child: Column(
-        mainAxisAlignment:
-        MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             icon,
             size: 22,
             color: selected
-                ? const Color(0xFF2563EB)
-                : const Color(0xFF94A3B8),
+                ? TailorGoColors.blue
+                : TailorGoColors.muted,
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
+              color: selected
+                  ? TailorGoColors.blue
+                  : TailorGoColors.muted,
+              fontSize: 10.5,
               fontWeight: selected
                   ? FontWeight.w800
                   : FontWeight.w600,
-              color: selected
-                  ? const Color(0xFF2563EB)
-                  : const Color(0xFF94A3B8),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroImagePlaceholder
-    extends StatelessWidget {
-  const _HeroImagePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: const Column(
-        mainAxisAlignment:
-        MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.design_services_rounded,
-            color: Color(0xFFBFDBFE),
-            size: 58,
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Add your tailoring\nillustration here',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFFDBEAFE),
-              fontSize: 11,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
+          const SizedBox(height: 3),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: selected ? 16 : 0,
+            height: 3,
+            decoration: BoxDecoration(
+              color: TailorGoColors.blue,
+              borderRadius: BorderRadius.circular(5),
             ),
           ),
         ],

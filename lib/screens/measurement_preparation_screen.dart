@@ -3,7 +3,7 @@ import 'camera_measurement_screen.dart';
 
 class MeasurementPreparationScreen extends StatelessWidget {
   final String customerName;
-  final String? gender;
+  final String gender;
   final String garmentName;
   final String garmentImageAsset;
 
@@ -297,7 +297,7 @@ class _CustomerCard extends StatelessWidget {
             child: Image.asset(
               garmentImageAsset,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) {
+              errorBuilder: (_, _, _) {
                 return const Icon(
                   Icons.checkroom_rounded,
                   size: 36,

@@ -1,31 +1,50 @@
 import 'package:flutter/material.dart';
-
 import 'garment_selection_screen.dart';
+
+/// Gender options with associated display properties.
+enum Gender {
+  female(
+    label: 'Female',
+    subtitle: 'Women & girls',
+    icon: Icons.woman_rounded,
+  ),
+  male(
+    label: 'Male',
+    subtitle: 'Men & boys',
+    icon: Icons.man_rounded,
+  );
+
+  final String label;
+  final String subtitle;
+  final IconData icon;
+
+  const Gender({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+  });
+}
 
 class CustomerDetailsScreen extends StatefulWidget {
   const CustomerDetailsScreen({super.key});
 
   @override
-  State<CustomerDetailsScreen> createState() =>
-      _CustomerDetailsScreenState();
+  State<CustomerDetailsScreen> createState() => _CustomerDetailsScreenState();
 }
 
-class _CustomerDetailsScreenState
-    extends State<CustomerDetailsScreen> {
+class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _phoneFocusNode = FocusNode();
 
-  final TextEditingController _nameController =
-  TextEditingController();
-
-  final TextEditingController _phoneController =
-  TextEditingController();
-
-  String? _selectedGender;
+  Gender? _selectedGender;
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _phoneFocusNode.dispose();
     super.dispose();
   }
 
@@ -39,9 +58,7 @@ class _CustomerDetailsScreenState
     if (_selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Please select the customer gender.',
-          ),
+          content: Text('Please select the customer gender.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -52,7 +69,7 @@ class _CustomerDetailsScreenState
       MaterialPageRoute(
         builder: (_) => GarmentSelectionScreen(
           customerName: _nameController.text.trim(),
-          gender: _selectedGender,
+          gender: _selectedGender!.name,
         ),
       ),
     );
@@ -60,6 +77,8 @@ class _CustomerDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -90,24 +109,77 @@ class _CustomerDetailsScreenState
           key: _formKey,
           child: ListView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              10,
-              20,
-              32,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
-              _buildProgressIndicator(),
+              const _StepProgressIndicator(currentStep: 1, totalSteps: 4),
               const SizedBox(height: 28),
-              _buildIntro(),
+              const _HeaderIntroSection(),
               const SizedBox(height: 28),
-              _buildNameField(),
+              _LabeledInputField(
+                controller: _nameController,
+                label: 'Customer name',
+                hint: 'Enter customer name',
+                icon: Icons.person_outline_rounded,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.name],
+                onFieldSubmitted: (_) {
+                  FocusScope.of(context).requestFocus(_phoneFocusNode);
+                },
+                validator: (value) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.isEmpty) {
+                    return 'Please enter the customer name';
+                  }
+                  if (trimmed.length < 2) {
+                    return 'Please enter a valid name';
+                  }
+                  return null;
+                },
+              ),
               const SizedBox(height: 18),
-              _buildPhoneField(),
+              _LabeledInputField(
+                controller: _phoneController,
+                focusNode: _phoneFocusNode,
+                label: 'Phone number',
+                hint: 'Optional',
+                icon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                onFieldSubmitted: (_) => _continue(),
+              ),
               const SizedBox(height: 26),
-              _buildGenderSection(),
+              _GenderSelectionSection(
+                selectedGender: _selectedGender,
+                onGenderSelected: (gender) {
+                  setState(() => _selectedGender = gender);
+                },
+              ),
               const SizedBox(height: 32),
-              _buildContinueButton(),
+              SizedBox(
+                height: 54,
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _continue,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: theme.colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                  label: const Text(
+                    'Continue',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               const Text(
                 'You can add more customer information later.',
@@ -124,54 +196,14 @@ class _CustomerDetailsScreenState
       ),
     );
   }
+}
 
-  Widget _buildProgressIndicator() {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 5,
-            decoration: BoxDecoration(
-              color: const Color(0xFF2563EB),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Container(
-            height: 5,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Container(
-            height: 5,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Container(
-            height: 5,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+/// Header visual and intro description.
+class _HeaderIntroSection extends StatelessWidget {
+  const _HeaderIntroSection();
 
-  Widget _buildIntro() {
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -182,10 +214,7 @@ class _CustomerDetailsScreenState
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF2563EB),
-                Color(0xFF1D4ED8),
-              ],
+              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
             ),
             borderRadius: BorderRadius.circular(17),
           ),
@@ -218,45 +247,36 @@ class _CustomerDetailsScreenState
       ],
     );
   }
+}
 
-  Widget _buildNameField() {
-    return _buildTextField(
-      controller: _nameController,
-      label: 'Customer name',
-      hint: 'Enter customer name',
-      icon: Icons.person_outline_rounded,
-      validator: (value) {
-        if (value == null || value.trim().isEmpty) {
-          return 'Please enter the customer name';
-        }
+/// Reusable styled input field with labels and focus support.
+class _LabeledInputField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData icon;
+  final FocusNode? focusNode;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final List<String>? autofillHints;
+  final ValueChanged<String>? onFieldSubmitted;
+  final String? Function(String?)? validator;
 
-        if (value.trim().length < 2) {
-          return 'Please enter a valid name';
-        }
+  const _LabeledInputField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    this.focusNode,
+    this.keyboardType,
+    this.textInputAction,
+    this.autofillHints,
+    this.onFieldSubmitted,
+    this.validator,
+  });
 
-        return null;
-      },
-    );
-  }
-
-  Widget _buildPhoneField() {
-    return _buildTextField(
-      controller: _phoneController,
-      label: 'Phone number',
-      hint: 'Optional',
-      icon: Icons.phone_outlined,
-      keyboardType: TextInputType.phone,
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    String? Function(String?)? validator,
-    TextInputType? keyboardType,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -271,9 +291,12 @@ class _CustomerDetailsScreenState
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          focusNode: focusNode,
           keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          autofillHints: autofillHints,
+          onFieldSubmitted: onFieldSubmitted,
           validator: validator,
-          textInputAction: TextInputAction.next,
           style: const TextStyle(
             color: Color(0xFF111827),
             fontSize: 14,
@@ -286,11 +309,7 @@ class _CustomerDetailsScreenState
               fontSize: 13,
               fontWeight: FontWeight.w400,
             ),
-            prefixIcon: Icon(
-              icon,
-              color: const Color(0xFF64748B),
-              size: 21,
-            ),
+            prefixIcon: Icon(icon, color: const Color(0xFF64748B), size: 21),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
@@ -299,43 +318,43 @@ class _CustomerDetailsScreenState
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(
-                color: Color(0xFFE2E8F0),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(
-                color: Color(0xFFE2E8F0),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(
-                color: Color(0xFF2563EB),
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(
-                color: Color(0xFFEF4444),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFEF4444)),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(
-                color: Color(0xFFEF4444),
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
             ),
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _buildGenderSection() {
+/// Gender selection section displaying selectable cards.
+class _GenderSelectionSection extends StatelessWidget {
+  final Gender? selectedGender;
+  final ValueChanged<Gender> onGenderSelected;
+
+  const _GenderSelectionSection({
+    required this.selectedGender,
+    required this.onGenderSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -349,148 +368,143 @@ class _CustomerDetailsScreenState
         ),
         const SizedBox(height: 10),
         Row(
-          children: [
-            Expanded(
-              child: _buildGenderCard(
-                title: 'Female',
-                subtitle: 'Women & girls',
-                icon: Icons.woman_rounded,
-                value: 'female',
+          children: Gender.values.map((gender) {
+            final isSelected = selectedGender == gender;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: gender == Gender.female ? 6.0 : 0.0,
+                  left: gender == Gender.male ? 6.0 : 0.0,
+                ),
+                child: _GenderCard(
+                  gender: gender,
+                  selected: isSelected,
+                  onTap: () => onGenderSelected(gender),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildGenderCard(
-                title: 'Male',
-                subtitle: 'Men & boys',
-                icon: Icons.man_rounded,
-                value: 'male',
-              ),
-            ),
-          ],
+            );
+          }).toList(),
         ),
       ],
     );
   }
+}
 
-  Widget _buildGenderCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required String value,
-  }) {
-    final bool selected = _selectedGender == value;
+/// Interactive Gender Card with Ripple Effect & Semantics support.
+class _GenderCard extends StatelessWidget {
+  final Gender gender;
+  final bool selected;
+  final VoidCallback onTap;
 
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedGender = value;
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected
-              ? const Color(0xFFEFF6FF)
-              : Colors.white,
+  const _GenderCard({
+    required this.gender,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: '${gender.label}, ${gender.subtitle}',
+      child: Material(
+        color: selected ? const Color(0xFFEFF6FF) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected
-                ? const Color(0xFF2563EB)
-                : const Color(0xFFE2E8F0),
-            width: selected ? 1.5 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: selected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    gender.icon,
+                    color: selected ? Colors.white : const Color(0xFF64748B),
+                    size: 23,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        gender.label,
+                        style: const TextStyle(
+                          color: Color(0xFF1E293B),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        gender.subtitle,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Color(0xFF2563EB),
+                    size: 19,
+                  ),
+              ],
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: selected
-                    ? const Color(0xFF2563EB)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(
-                icon,
-                color: selected
-                    ? Colors.white
-                    : const Color(0xFF64748B),
-                size: 23,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: const Color(0xFF1E293B),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 9.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (selected)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: Color(0xFF2563EB),
-                size: 19,
-              ),
-          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildContinueButton() {
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _continue,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2563EB),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+/// Step progress bar indicator.
+class _StepProgressIndicator extends StatelessWidget {
+  final int currentStep;
+  final int totalSteps;
+
+  const _StepProgressIndicator({
+    required this.currentStep,
+    required this.totalSteps,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(totalSteps, (index) {
+        final isActive = index < currentStep;
+        return Expanded(
+          child: Container(
+            height: 5,
+            margin: EdgeInsets.only(right: index < totalSteps - 1 ? 6.0 : 0.0),
+            decoration: BoxDecoration(
+              color: isActive ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Continue',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            SizedBox(width: 8),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: 19,
-            ),
-          ],
-        ),
-      ),
+        );
+      }),
     );
   }
 }
