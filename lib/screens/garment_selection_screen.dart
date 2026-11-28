@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'measurement_preparation_screen.dart';
+import 'sleeve_selection_screen.dart';
 
 class GarmentSelectionScreen extends StatefulWidget {
+  final String customerId;
   final String customerName;
   final String gender;
 
   const GarmentSelectionScreen({
     super.key,
+    required this.customerId,
     required this.customerName,
     required this.gender,
   });
@@ -46,8 +49,7 @@ class _GarmentSelectionScreenState
 
   @override
   Widget build(BuildContext context) {
-    final selected =
-    _selectedIndex == null
+    final selected = _selectedIndex == null
         ? null
         : _garments[_selectedIndex!];
 
@@ -79,8 +81,7 @@ class _GarmentSelectionScreenState
                   24,
                 ),
                 child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       'What are you measuring?',
@@ -209,8 +210,7 @@ class _GarmentSelectionScreenState
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight:
-            active
+            fontWeight: active
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: active
@@ -226,8 +226,7 @@ class _GarmentSelectionScreenState
     return Expanded(
       child: Container(
         height: 2,
-        margin:
-        const EdgeInsets.only(bottom: 20),
+        margin: const EdgeInsets.only(bottom: 20),
         color: const Color(0xFFE2E8F0),
       ),
     );
@@ -241,8 +240,7 @@ class _GarmentSelectionScreenState
       int index,
       _GarmentOption garment,
       ) {
-    final selected =
-        _selectedIndex == index;
+    final selected = _selectedIndex == index;
 
     return GestureDetector(
       onTap: () {
@@ -251,12 +249,10 @@ class _GarmentSelectionScreenState
         });
       },
       child: AnimatedContainer(
-        duration:
-        const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 180),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-          BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected
                 ? const Color(0xFF2563EB)
@@ -265,8 +261,7 @@ class _GarmentSelectionScreenState
           ),
           boxShadow: [
             BoxShadow(
-              color:
-              Colors.black.withValues(
+              color: Colors.black.withValues(
                 alpha: selected ? 0.08 : 0.04,
               ),
               blurRadius: 10,
@@ -277,16 +272,12 @@ class _GarmentSelectionScreenState
         child: Stack(
           children: [
             Padding(
-              padding:
-              const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius:
-                      BorderRadius.circular(
-                        14,
-                      ),
+                      borderRadius: BorderRadius.circular(14),
                       child: Image.asset(
                         garment.asset,
                         width: double.infinity,
@@ -298,25 +289,16 @@ class _GarmentSelectionScreenState
                             ) {
                           return Container(
                             width: double.infinity,
-                            decoration:
-                            BoxDecoration(
-                              color:
-                              const Color(
-                                0xFFF1F5F9,
-                              ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
                               borderRadius:
-                              BorderRadius
-                                  .circular(
-                                14,
-                              ),
+                              BorderRadius.circular(14),
                             ),
                             child: Icon(
                               garment.icon,
                               size: 60,
                               color:
-                              const Color(
-                                0xFF2563EB,
-                              ),
+                              const Color(0xFF2563EB),
                             ),
                           );
                         },
@@ -328,17 +310,13 @@ class _GarmentSelectionScreenState
 
                   Text(
                     garment.name,
-                    textAlign:
-                    TextAlign.center,
+                    textAlign: TextAlign.center,
                     maxLines: 2,
-                    overflow:
-                    TextOverflow.ellipsis,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight:
-                      FontWeight.w700,
-                      color:
-                      Color(0xFF111827),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111827),
                     ),
                   ),
                 ],
@@ -352,10 +330,8 @@ class _GarmentSelectionScreenState
                 child: Container(
                   width: 28,
                   height: 28,
-                  decoration:
-                  const BoxDecoration(
-                    color:
-                    Color(0xFF2563EB),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF2563EB),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -378,19 +354,21 @@ class _GarmentSelectionScreenState
   Widget _buildSelectionInfo(
       String garmentName,
       ) {
+    final bool isMenShirt =
+        garmentName == "Men's Shirt";
+
     return Container(
       width: double.infinity,
-      padding:
-      const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: const Color(0xFFEFF6FF),
-        borderRadius:
-        BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: const Color(0xFFBFDBFE),
         ),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
             Icons.info_outline_rounded,
@@ -399,7 +377,9 @@ class _GarmentSelectionScreenState
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'TailorGo will guide you through the measurements needed for $garmentName.',
+              isMenShirt
+                  ? 'Next, choose whether this shirt has short or long sleeves.'
+                  : 'TailorGo will guide you through the measurements needed for $garmentName.',
               style: const TextStyle(
                 color: Color(0xFF1E40AF),
                 fontSize: 13,
@@ -422,8 +402,7 @@ class _GarmentSelectionScreenState
     final enabled = selected != null;
 
     return Container(
-      padding:
-      const EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         20,
         12,
         20,
@@ -433,8 +412,7 @@ class _GarmentSelectionScreenState
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color:
-            Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 12,
             offset: const Offset(0, -3),
           ),
@@ -446,15 +424,31 @@ class _GarmentSelectionScreenState
         child: ElevatedButton(
           onPressed: enabled
               ? () {
+            if (selected.name == "Men's Shirt") {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SleeveSelectionScreen(
+                        customerId: widget.customerId,
+                        customerName:
+                        widget.customerName,
+                        gender: widget.gender,
+                      ),
+                ),
+              );
+              return;
+            }
+
             Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (_) =>
                     MeasurementPreparationScreen(
+                      customerId: widget.customerId,
                       customerName:
                       widget.customerName,
-                      gender:
-                      widget.gender,
+                      gender: widget.gender,
                       garmentName:
                       selected.name,
                       garmentImageAsset:
@@ -464,21 +458,16 @@ class _GarmentSelectionScreenState
             );
           }
               : null,
-          style:
-          ElevatedButton.styleFrom(
-            backgroundColor:
-            const Color(0xFF2563EB),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF2563EB),
             disabledBackgroundColor:
             const Color(0xFFE2E8F0),
-            foregroundColor:
-            Colors.white,
+            foregroundColor: Colors.white,
             disabledForegroundColor:
             const Color(0xFF94A3B8),
             elevation: 0,
-            shape:
-            RoundedRectangleBorder(
-              borderRadius:
-              BorderRadius.circular(16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
           child: Text(
@@ -487,8 +476,7 @@ class _GarmentSelectionScreenState
                 : 'Choose a Garment',
             style: const TextStyle(
               fontSize: 16,
-              fontWeight:
-              FontWeight.w700,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

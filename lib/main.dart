@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 
 import 'screens/customer_details_screen.dart';
+import 'screens/customer_list_screen.dart';
 
 class TailorGoColors {
   static const Color navy = Color(0xFF142A63);
@@ -82,6 +84,25 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _openCustomers() async {
+    setState(() {
+      _selectedIndex = 1;
+    });
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CustomerListScreen(),
+      ),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 0;
+    });
+  }
+
   void _showComingSoon(String title) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
@@ -108,37 +129,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   [
                     _buildBrandHeader(),
                     const SizedBox(height: 20),
-
                     _buildGreeting(),
                     const SizedBox(height: 16),
-
                     _buildSearchBar(),
                     const SizedBox(height: 18),
-
                     _buildHeroCard(),
                     const SizedBox(height: 22),
-
-                    _buildSectionTitle(
-                      'Quick Actions',
-                      null,
-                    ),
+                    _buildSectionTitle('Quick Actions', null),
                     const SizedBox(height: 12),
-
                     _buildQuickActions(),
                     const SizedBox(height: 26),
-
-                    _buildSectionTitle(
-                      'Measure for',
-                      'View all',
-                    ),
+                    _buildSectionTitle('Measure for', 'View all'),
                     const SizedBox(height: 12),
-
                     _buildGarmentGrid(),
                     const SizedBox(height: 24),
-
                     _buildLearningCard(),
                     const SizedBox(height: 22),
-
                     _buildFooter(),
                     const SizedBox(height: 16),
                   ],
@@ -180,8 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           const SizedBox(width: 17),
-
-          // TailorGo brand
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -209,8 +213,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-
-          // Tailoring icon/vector area
           Container(
             width: 54,
             height: 54,
@@ -248,7 +250,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-
           const SizedBox(width: 7),
         ],
       ),
@@ -343,11 +344,10 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // FULL IMAGE — no white/square box blocking it.
           Image.asset(
             'assets/images/tailor_hero.png',
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) {
+            errorBuilder: (context, error, stackTrace) {
               return Container(
                 color: const Color(0xFFFFF7EE),
                 child: const Center(
@@ -360,9 +360,6 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-
-          // Very subtle readability gradient.
-          // It does not create a square behind the text.
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -374,17 +371,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     Colors.white.withValues(alpha: 0.48),
                     Colors.transparent,
                   ],
-                  stops: const [
-                    0.0,
-                    0.42,
-                    0.78,
-                  ],
+                  stops: const [0.0, 0.42, 0.78],
                 ),
               ),
             ),
           ),
-
-          // Write-up directly over the image.
           Positioned(
             left: 18,
             top: 20,
@@ -434,10 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // SECTION TITLE
   // ------------------------------------------------------------
 
-  Widget _buildSectionTitle(
-      String title,
-      String? action,
-      ) {
+  Widget _buildSectionTitle(String title, String? action) {
     return Row(
       children: [
         Text(
@@ -507,7 +495,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.people_alt_rounded,
           iconColor: TailorGoColors.blue,
           backgroundColor: TailorGoColors.blueLight,
-          onTap: () => _showComingSoon('Customers'),
+          onTap: _openCustomers,
         ),
         _quickActionCard(
           title: 'New Order',
@@ -653,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Image.asset(
                   image,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) {
+                  errorBuilder: (context, error, stackTrace) {
                     return const Center(
                       child: Icon(
                         Icons.checkroom_rounded,
@@ -817,7 +805,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 5),
           Text(
             'Helping tailors measure smarter, work beautifully, '
-                'and bring every design to life.',
+            'and bring every design to life.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: const Color(0xFFBFD3FF),
@@ -870,12 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.people_alt_rounded,
                   label: 'Customers',
                   selected: _selectedIndex == 1,
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = 1;
-                    });
-                    _showComingSoon('Customers');
-                  },
+                  onTap: _openCustomers,
                 ),
               ),
               SizedBox(

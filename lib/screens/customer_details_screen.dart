@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../data/local/tailorgo_database.dart';
 import 'garment_selection_screen.dart';
 
 /// Gender options with associated display properties.
@@ -39,6 +41,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   final _phoneFocusNode = FocusNode();
 
   Gender? _selectedGender;
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -48,14 +51,17 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     super.dispose();
   }
 
-  void _continue() {
+  Future<void> _continue() async {
+    if (_isSaving) return;
+
     FocusScope.of(context).unfocus();
 
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    if (_selectedGender == null) {
+    final selectedGender = _selectedGender;
+    if (selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please select the customer gender.'),
@@ -65,14 +71,43 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       return;
     }
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GarmentSelectionScreen(
-          customerName: _nameController.text.trim(),
-          gender: _selectedGender!.name,
+    setState(() => _isSaving = true);
+
+    try {
+      final customerId =
+          await TailorGoDatabase.instance.createCustomer(
+        name: _nameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        gender: selectedGender.name,
+      );
+
+      if (!mounted) return;
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => GarmentSelectionScreen(
+            customerId: customerId,
+            customerName: _nameController.text.trim(),
+            gender: selectedGender.name,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'We could not save this customer. Please try again.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   @override
@@ -160,7 +195,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                 height: 54,
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _continue,
+                  onPressed: _isSaving ? null : _continue,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.colorScheme.primary,
                     foregroundColor: Colors.white,
@@ -170,10 +205,22 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                     ),
                   ),
                   iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                  label: const Text(
-                    'Continue',
-                    style: TextStyle(
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 19,
+                        ),
+                  label: Text(
+                    _isSaving ? 'Saving customer...' : 'Continue',
+                    style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),

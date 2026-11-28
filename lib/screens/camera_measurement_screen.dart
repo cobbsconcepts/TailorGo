@@ -11,12 +11,14 @@ import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'height_calibration_screen.dart';
 
 class CameraMeasurementScreen extends StatefulWidget {
+  final String customerId;
   final String customerName;
   final String gender;
   final String garmentName;
 
   const CameraMeasurementScreen({
     super.key,
+    required this.customerId,
     required this.customerName,
     required this.gender,
     required this.garmentName,
@@ -42,9 +44,7 @@ class _CameraMeasurementScreenState
 
   int _countdown = 3;
 
-  // IMPORTANT:
-  // HeightCalibrationScreen expects a File, not an XFile.
-  File? _capturedPhoto;
+  XFile? _capturedPhoto;
 
   String _positionMessage =
       'Position yourself inside the guide';
@@ -55,12 +55,15 @@ class _CameraMeasurementScreenState
   final List<double> _bodyHeightHistory = [];
   final List<double> _shoulderWidthHistory = [];
 
-  static const int _historyLength = 10;
+  // Fewer frames means faster response to a good position.
+  static const int _historyLength = 5;
 
   DateTime? _goodPositionSince;
 
+  // The person only needs to remain reasonably stable
+  // for a short moment before the capture button becomes active.
   static const Duration _requiredStableDuration =
-  Duration(seconds: 2);
+  Duration(milliseconds: 800);
 
   bool _wasCentered = false;
 
@@ -99,8 +102,7 @@ class _CameraMeasurementScreenState
       CameraDescription selectedCamera = cameras.first;
 
       for (final camera in cameras) {
-        if (camera.lensDirection ==
-            CameraLensDirection.back) {
+        if (camera.lensDirection == CameraLensDirection.back) {
           selectedCamera = camera;
           break;
         }
@@ -139,7 +141,9 @@ class _CameraMeasurementScreenState
       ) async {
     if (_isProcessingFrame ||
         !_isCameraInitialized ||
-        _capturedPhoto != null) {
+        _capturedPhoto != null ||
+        _isCountingDown ||
+        _isCapturing) {
       return;
     }
 
@@ -177,16 +181,20 @@ class _CameraMeasurementScreenState
     pose.landmarks[PoseLandmarkType.nose];
 
     final leftShoulder =
-    pose.landmarks[PoseLandmarkType.leftShoulder];
+    pose.landmarks[
+    PoseLandmarkType.leftShoulder];
 
     final rightShoulder =
-    pose.landmarks[PoseLandmarkType.rightShoulder];
+    pose.landmarks[
+    PoseLandmarkType.rightShoulder];
 
     final leftAnkle =
-    pose.landmarks[PoseLandmarkType.leftAnkle];
+    pose.landmarks[
+    PoseLandmarkType.leftAnkle];
 
     final rightAnkle =
-    pose.landmarks[PoseLandmarkType.rightAnkle];
+    pose.landmarks[
+    PoseLandmarkType.rightAnkle];
 
     if (nose == null ||
         leftShoulder == null ||
@@ -198,13 +206,16 @@ class _CameraMeasurementScreenState
     }
 
     final shoulderCenterX =
-        (leftShoulder.x + rightShoulder.x) / 2.0;
+        (leftShoulder.x + rightShoulder.x) /
+            2.0;
 
     final ankleCenterX =
-        (leftAnkle.x + rightAnkle.x) / 2.0;
+        (leftAnkle.x + rightAnkle.x) /
+            2.0;
 
     final bodyCenterX =
-        (shoulderCenterX + ankleCenterX) / 2.0;
+        (shoulderCenterX + ankleCenterX) /
+            2.0;
 
     final imageWidth =
     _imageWidth > 0
@@ -220,7 +231,8 @@ class _CameraMeasurementScreenState
     final rightBodyHeight =
     (nose.y - rightAnkle.y).abs();
 
-    final bodyHeight = math.max(
+    final bodyHeight =
+    math.max(
       leftBodyHeight,
       rightBodyHeight,
     ).toDouble();
@@ -291,10 +303,10 @@ class _CameraMeasurementScreenState
       List<double> values,
       ) {
     if (values.isEmpty) {
-      return 0;
+      return 0.0;
     }
 
-    double total = 0;
+    double total = 0.0;
 
     for (final value in values) {
       total += value;
@@ -308,11 +320,19 @@ class _CameraMeasurementScreenState
       double bodyHeightRatio,
       double shoulderWidthRatio,
       ) {
-    const centerGoodLeft = 0.38;
-    const centerGoodRight = 0.62;
+    // -------------------------------------------------------------------------
+    // CENTERING
+    //
+    // Wider than before so normal human movement does not block capture.
+    // -------------------------------------------------------------------------
 
-    const centerExitLeft = 0.33;
-    const centerExitRight = 0.67;
+    const double centerGoodLeft = 0.32;
+    const double centerGoodRight = 0.68;
+
+    // Once the person is accepted, allow even more movement
+    // before declaring the position invalid.
+    const double centerExitLeft = 0.28;
+    const double centerExitRight = 0.72;
 
     final bool centered;
 
@@ -326,19 +346,35 @@ class _CameraMeasurementScreenState
               center <= centerGoodRight;
     }
 
-    const tooFarThreshold = 0.48;
-    const tooCloseThreshold = 0.88;
+    // -------------------------------------------------------------------------
+    // DISTANCE
+    //
+    // Wider range than before.
+    // -------------------------------------------------------------------------
 
-    final tooFar =
+    const double tooFarThreshold = 0.40;
+    const double tooCloseThreshold = 0.94;
+
+    final bool tooFar =
         bodyHeightRatio < tooFarThreshold;
 
-    final tooClose =
+    final bool tooClose =
         bodyHeightRatio > tooCloseThreshold;
 
-    final shouldersTooSmall =
-        shoulderWidthRatio < 0.08;
+    // -------------------------------------------------------------------------
+    // SHOULDERS
+    //
+    // The old 0.08 threshold was too sensitive.
+    // -------------------------------------------------------------------------
+
+    final bool shouldersTooSmall =
+        shoulderWidthRatio < 0.055;
 
     _wasCentered = centered;
+
+    // -------------------------------------------------------------------------
+    // DISTANCE TAKES PRIORITY
+    // -------------------------------------------------------------------------
 
     if (tooFar || shouldersTooSmall) {
       _markNotReady();
@@ -362,6 +398,10 @@ class _CameraMeasurementScreenState
       return;
     }
 
+    // -------------------------------------------------------------------------
+    // HORIZONTAL POSITION
+    // -------------------------------------------------------------------------
+
     if (!centered) {
       _markNotReady();
 
@@ -379,6 +419,10 @@ class _CameraMeasurementScreenState
 
       return;
     }
+
+    // -------------------------------------------------------------------------
+    // GOOD POSITION
+    // -------------------------------------------------------------------------
 
     _handleGoodPosition();
   }
@@ -468,6 +512,9 @@ class _CameraMeasurementScreenState
   void _handleIncompletePose() {
     _goodPositionSince = null;
 
+    // Do not completely destroy the smoothing history here.
+    // A temporary missed ankle/landmark should not immediately
+    // make the user start positioning again.
     if (!mounted) return;
 
     setState(() {
@@ -487,7 +534,8 @@ class _CameraMeasurementScreenState
       return null;
     }
 
-    final camera = controller.description;
+    final camera =
+        controller.description;
 
     final sensorOrientation =
         camera.sensorOrientation;
@@ -607,6 +655,10 @@ class _CameraMeasurementScreenState
     }
   }
 
+  // ===========================================================================
+  // PHOTO CAPTURE
+  // ===========================================================================
+
   Future<void> _onReadyPressed() async {
     if (!_isReady ||
         _isCountingDown ||
@@ -642,7 +694,8 @@ class _CameraMeasurementScreenState
   }
 
   Future<void> _captureFrontPhoto() async {
-    final controller = _cameraController;
+    final controller =
+        _cameraController;
 
     if (controller == null ||
         !controller.value.isInitialized) {
@@ -664,14 +717,13 @@ class _CameraMeasurementScreenState
         );
       }
 
-      final XFile photo =
+      final photo =
       await controller.takePicture();
 
       if (!mounted) return;
 
       setState(() {
-        // Convert XFile to File immediately.
-        _capturedPhoto = File(photo.path);
+        _capturedPhoto = photo;
         _isCapturing = false;
       });
     } catch (_) {
@@ -718,7 +770,8 @@ class _CameraMeasurementScreenState
   }
 
   Future<void> _restartImageStream() async {
-    final controller = _cameraController;
+    final controller =
+        _cameraController;
 
     if (controller == null ||
         !controller.value.isInitialized) {
@@ -741,15 +794,24 @@ class _CameraMeasurementScreenState
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => HeightCalibrationScreen(
-          customerName: widget.customerName,
-          gender: widget.gender,
-          garmentName: widget.garmentName,
-          capturedPhoto: photo,
-        ),
+        builder: (_) =>
+            HeightCalibrationScreen(
+              customerId: widget.customerId,
+              customerName:
+              widget.customerName,
+              gender: widget.gender,
+              garmentName:
+              widget.garmentName,
+              capturedPhoto:
+              File(photo.path),
+            ),
       ),
     );
   }
+
+  // ===========================================================================
+  // UI
+  // ===========================================================================
 
   @override
   Widget build(BuildContext context) {
@@ -775,7 +837,8 @@ class _CameraMeasurementScreenState
   Widget _buildLoading() {
     return const Center(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize:
+        MainAxisSize.min,
         children: [
           CircularProgressIndicator(
             color: Colors.white,
@@ -809,8 +872,10 @@ class _CameraMeasurementScreenState
 
         IgnorePointer(
           child: CustomPaint(
-            painter: _CameraGuidePainter(
-              statusColor: _statusColor,
+            painter:
+            _CameraGuidePainter(
+              statusColor:
+              _statusColor,
               isReady: _isReady,
             ),
           ),
@@ -850,14 +915,15 @@ class _CameraMeasurementScreenState
           horizontal: 16,
           vertical: 12,
         ),
-        decoration: BoxDecoration(
-          color:
-          Colors.black.withOpacity(0.65),
+        decoration:
+        BoxDecoration(
+          color: Colors.black
+              .withOpacity(0.65),
           borderRadius:
           BorderRadius.circular(16),
           border: Border.all(
-            color:
-            Colors.white.withOpacity(0.12),
+            color: Colors.white
+                .withOpacity(0.12),
           ),
         ),
         child: Row(
@@ -867,11 +933,10 @@ class _CameraMeasurementScreenState
               height: 42,
               decoration:
               BoxDecoration(
-                color:
-                Colors.white.withOpacity(
-                  0.12,
-                ),
-                shape: BoxShape.circle,
+                color: Colors.white
+                    .withOpacity(0.12),
+                shape:
+                BoxShape.circle,
               ),
               child: const Icon(
                 Icons.person_rounded,
@@ -882,16 +947,19 @@ class _CameraMeasurementScreenState
             Expanded(
               child: Column(
                 crossAxisAlignment:
-                CrossAxisAlignment.start,
+                CrossAxisAlignment
+                    .start,
                 children: [
                   Text(
                     widget.customerName,
                     maxLines: 1,
                     overflow:
-                    TextOverflow.ellipsis,
+                    TextOverflow
+                        .ellipsis,
                     style:
                     const TextStyle(
-                      color: Colors.white,
+                      color:
+                      Colors.white,
                       fontSize: 16,
                       fontWeight:
                       FontWeight.w700,
@@ -901,8 +969,11 @@ class _CameraMeasurementScreenState
                   Text(
                     widget.garmentName,
                     style: TextStyle(
-                      color: Colors.white
-                          .withOpacity(0.75),
+                      color: Colors
+                          .white
+                          .withOpacity(
+                        0.75,
+                      ),
                       fontSize: 13,
                     ),
                   ),
@@ -918,7 +989,9 @@ class _CameraMeasurementScreenState
   Widget _buildPositionStatus() {
     return AnimatedContainer(
       duration:
-      const Duration(milliseconds: 250),
+      const Duration(
+        milliseconds: 250,
+      ),
       margin:
       const EdgeInsets.symmetric(
         horizontal: 20,
@@ -928,26 +1001,30 @@ class _CameraMeasurementScreenState
         horizontal: 18,
         vertical: 13,
       ),
-      decoration: BoxDecoration(
-        color:
-        Colors.black.withOpacity(0.72),
+      decoration:
+      BoxDecoration(
+        color: Colors.black
+            .withOpacity(0.72),
         borderRadius:
         BorderRadius.circular(30),
         border: Border.all(
-          color:
-          _statusColor.withOpacity(0.8),
+          color: _statusColor
+              .withOpacity(0.8),
           width: 1.5,
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize:
+        MainAxisSize.min,
         children: [
           Container(
             width: 12,
             height: 12,
-            decoration: BoxDecoration(
+            decoration:
+            BoxDecoration(
               color: _statusColor,
-              shape: BoxShape.circle,
+              shape:
+              BoxShape.circle,
             ),
           ),
           const SizedBox(width: 10),
@@ -980,12 +1057,15 @@ class _CameraMeasurementScreenState
         20,
         24,
       ),
-      decoration: BoxDecoration(
-        color:
-        Colors.black.withOpacity(0.78),
+      decoration:
+      BoxDecoration(
+        color: Colors.black
+            .withOpacity(0.78),
         borderRadius:
-        const BorderRadius.vertical(
-          top: Radius.circular(28),
+        const BorderRadius
+            .vertical(
+          top:
+          Radius.circular(28),
         ),
       ),
       child: Column(
@@ -998,7 +1078,8 @@ class _CameraMeasurementScreenState
                     .accessibility_new_rounded
                     : Icons
                     .person_search_rounded,
-                color: _statusColor,
+                color:
+                _statusColor,
                 size: 22,
               ),
               const SizedBox(width: 10),
@@ -1028,14 +1109,13 @@ class _CameraMeasurementScreenState
           const SizedBox(height: 14),
           Text(
             _isReady
-                ? 'Hold still. Your measurements are ready to capture.'
+                ? 'Hold still. Your photo is ready to capture.'
                 : 'Keep your entire body inside the guide.',
-            textAlign: TextAlign.center,
+            textAlign:
+            TextAlign.center,
             style: TextStyle(
-              color:
-              Colors.white.withOpacity(
-                0.72,
-              ),
+              color: Colors.white
+                  .withOpacity(0.72),
               fontSize: 13,
               height: 1.35,
             ),
@@ -1045,7 +1125,8 @@ class _CameraMeasurementScreenState
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: _isReady
+              onPressed:
+              _isReady
                   ? _onReadyPressed
                   : null,
               style:
@@ -1053,21 +1134,22 @@ class _CameraMeasurementScreenState
                 backgroundColor:
                 Colors.blueAccent,
                 disabledBackgroundColor:
-                Colors.white.withOpacity(
+                Colors.white
+                    .withOpacity(
                   0.12,
                 ),
                 foregroundColor:
                 Colors.white,
                 disabledForegroundColor:
-                Colors.white.withOpacity(
+                Colors.white
+                    .withOpacity(
                   0.35,
                 ),
                 shape:
                 RoundedRectangleBorder(
                   borderRadius:
-                  BorderRadius.circular(
-                    16,
-                  ),
+                  BorderRadius
+                      .circular(16),
                 ),
               ),
               child: Text(
@@ -1092,20 +1174,22 @@ class _CameraMeasurementScreenState
     return Positioned.fill(
       child: Container(
         color:
-        Colors.black.withOpacity(0.30),
+        Colors.black.withOpacity(
+          0.30,
+        ),
         child: Center(
           child: Container(
             width: 118,
             height: 118,
-            decoration: BoxDecoration(
-              color:
-              Colors.black.withOpacity(
-                0.72,
-              ),
-              shape: BoxShape.circle,
+            decoration:
+            BoxDecoration(
+              color: Colors.black
+                  .withOpacity(0.72),
+              shape:
+              BoxShape.circle,
               border: Border.all(
-                color:
-                Colors.white.withOpacity(
+                color: Colors.white
+                    .withOpacity(
                   0.85,
                 ),
                 width: 3,
@@ -1130,10 +1214,12 @@ class _CameraMeasurementScreenState
   }
 
   Widget _buildCapturedPhotoOverlay() {
-    final photo = _capturedPhoto;
+    final photo =
+        _capturedPhoto;
 
     if (photo == null) {
-      return const SizedBox.shrink();
+      return const SizedBox
+          .shrink();
     }
 
     return Positioned.fill(
@@ -1144,7 +1230,8 @@ class _CameraMeasurementScreenState
             children: [
               Padding(
                 padding:
-                const EdgeInsets.fromLTRB(
+                const EdgeInsets
+                    .fromLTRB(
                   20,
                   16,
                   20,
@@ -1155,11 +1242,14 @@ class _CameraMeasurementScreenState
                     const Expanded(
                       child: Text(
                         'Front photo captured',
-                        style: TextStyle(
-                          color: Colors.white,
+                        style:
+                        TextStyle(
+                          color:
+                          Colors.white,
                           fontSize: 20,
                           fontWeight:
-                          FontWeight.w800,
+                          FontWeight
+                              .w800,
                         ),
                       ),
                     ),
@@ -1172,21 +1262,36 @@ class _CameraMeasurementScreenState
                       ),
                       decoration:
                       BoxDecoration(
-                        color: Colors.green
-                            .withOpacity(0.16),
+                        color: Colors
+                            .green
+                            .withOpacity(
+                          0.16,
+                        ),
                         borderRadius:
                         BorderRadius
-                            .circular(20),
+                            .circular(
+                          20,
+                        ),
+                        border:
+                        Border.all(
+                          color: Colors
+                              .green
+                              .withOpacity(
+                            0.55,
+                          ),
+                        ),
                       ),
                       child:
                       const Text(
                         'Good',
-                        style: TextStyle(
-                          color:
-                          Colors.greenAccent,
+                        style:
+                        TextStyle(
+                          color: Colors
+                              .greenAccent,
                           fontSize: 12,
                           fontWeight:
-                          FontWeight.w700,
+                          FontWeight
+                              .w700,
                         ),
                       ),
                     ),
@@ -1202,21 +1307,24 @@ class _CameraMeasurementScreenState
                   ),
                   child: ClipRRect(
                     borderRadius:
-                    BorderRadius.circular(
+                    BorderRadius
+                        .circular(
                       24,
                     ),
                     child: Image.file(
-                      photo,
+                      File(photo.path),
                       width:
                       double.infinity,
-                      fit: BoxFit.contain,
+                      fit:
+                      BoxFit.contain,
                     ),
                   ),
                 ),
               ),
               Padding(
                 padding:
-                const EdgeInsets.fromLTRB(
+                const EdgeInsets
+                    .fromLTRB(
                   20,
                   14,
                   20,
@@ -1228,7 +1336,8 @@ class _CameraMeasurementScreenState
                       'Review the photo. Make sure the whole body is visible before continuing.',
                       textAlign:
                       TextAlign.center,
-                      style: TextStyle(
+                      style:
+                      TextStyle(
                         color:
                         Colors.white70,
                         fontSize: 13,
@@ -1342,9 +1451,14 @@ class _CameraMeasurementScreenState
   void dispose() {
     _cameraController?.dispose();
     _poseDetector.close();
+
     super.dispose();
   }
 }
+
+// =============================================================================
+// CAMERA GUIDE PAINTER
+// =============================================================================
 
 class _CameraGuidePainter
     extends CustomPainter {
@@ -1361,26 +1475,29 @@ class _CameraGuidePainter
       Canvas canvas,
       Size size,
       ) {
-    final centerX =
-        size.width / 2;
+    final double centerX =
+        size.width / 2.0;
 
-    final guideWidth = math.min(
+    final double guideWidth =
+    math.min(
       size.width * 0.70,
       310.0,
     ).toDouble();
 
-    final guideHeight = math.min(
+    final double guideHeight =
+    math.min(
       size.height * 0.62,
       540.0,
     ).toDouble();
 
-    final left =
-        centerX - guideWidth / 2;
+    final double left =
+        centerX -
+            guideWidth / 2.0;
 
-    final top =
+    final double top =
         size.height * 0.17;
 
-    final rect =
+    final Rect rect =
     Rect.fromLTWH(
       left,
       top,
@@ -1388,12 +1505,14 @@ class _CameraGuidePainter
       guideHeight,
     );
 
-    final overlayPaint =
+    final Paint overlayPaint =
     Paint()
-      ..color = Colors.black
-          .withOpacity(0.20);
+      ..color =
+      Colors.black.withOpacity(
+        0.20,
+      );
 
-    final outerPath =
+    final Path outerPath =
     Path()
       ..addRect(
         Rect.fromLTWH(
@@ -1404,16 +1523,18 @@ class _CameraGuidePainter
         ),
       );
 
-    final guidePath =
+    final Path guidePath =
     Path()
       ..addRRect(
         RRect.fromRectAndRadius(
           rect,
-          const Radius.circular(28),
+          const Radius.circular(
+            28,
+          ),
         ),
       );
 
-    final combinedPath =
+    final Path combinedPath =
     Path.combine(
       PathOperation.difference,
       outerPath,
@@ -1425,7 +1546,7 @@ class _CameraGuidePainter
       overlayPaint,
     );
 
-    final borderPaint =
+    final Paint borderPaint =
     Paint()
       ..color =
       statusColor.withOpacity(
@@ -1434,7 +1555,7 @@ class _CameraGuidePainter
       ..style =
           PaintingStyle.stroke
       ..strokeWidth =
-      isReady ? 4 : 3;
+      isReady ? 4.0 : 3.0;
 
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -1444,16 +1565,17 @@ class _CameraGuidePainter
       borderPaint,
     );
 
-    final cornerPaint =
+    final Paint cornerPaint =
     Paint()
       ..color = statusColor
       ..style =
           PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 5.0
       ..strokeCap =
           StrokeCap.round;
 
-    const cornerLength = 24.0;
+    const double cornerLength =
+    24.0;
 
     // Top-left
     canvas.drawLine(
@@ -1558,7 +1680,8 @@ class _CameraGuidePainter
 
   @override
   bool shouldRepaint(
-      covariant _CameraGuidePainter oldDelegate,
+      covariant _CameraGuidePainter
+      oldDelegate,
       ) {
     return oldDelegate.statusColor !=
         statusColor ||

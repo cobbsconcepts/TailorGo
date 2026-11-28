@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'measurement_results_screen.dart';
 
 class HeightCalibrationScreen extends StatefulWidget {
+  final String customerId;
   final String customerName;
   final String gender;
   final String garmentName;
@@ -12,6 +13,7 @@ class HeightCalibrationScreen extends StatefulWidget {
 
   const HeightCalibrationScreen({
     super.key,
+    required this.customerId,
     required this.customerName,
     required this.gender,
     required this.garmentName,
@@ -23,74 +25,69 @@ class HeightCalibrationScreen extends StatefulWidget {
       _HeightCalibrationScreenState();
 }
 
-class _HeightCalibrationScreenState extends State<HeightCalibrationScreen> {
-  final TextEditingController _heightController = TextEditingController();
+class _HeightCalibrationScreenState
+    extends State<HeightCalibrationScreen> {
+  final TextEditingController _heightController =
+  TextEditingController();
 
-  bool _isAnalyzing = false;
+  final FocusNode _heightFocusNode =
+  FocusNode();
+
   String? _errorMessage;
-
-  final List<int> _commonHeights = [
-    150,
-    155,
-    160,
-    165,
-    170,
-    175,
-    180,
-    185,
-    190,
-  ];
+  bool _isAnalyzing = false;
 
   @override
   void dispose() {
     _heightController.dispose();
+    _heightFocusNode.dispose();
     super.dispose();
   }
 
-  void _selectHeight(int height) {
-    setState(() {
-      _heightController.text = height.toString();
-      _errorMessage = null;
-    });
+  double? _readHeight() {
+    final value = double.tryParse(
+      _heightController.text.trim().replaceAll(',', '.'),
+    );
+
+    if (value == null || value < 100 || value > 250) {
+      return null;
+    }
+
+    return value;
   }
 
   Future<void> _analyzePhoto() async {
-    final text = _heightController.text.trim();
-    final height = double.tryParse(text);
+    final height = _readHeight();
 
     if (height == null) {
       setState(() {
-        _errorMessage = 'Please enter the customer height.';
+        _errorMessage =
+        'Enter a height between 100 and 250 cm.';
       });
       return;
     }
 
-    if (height < 100 || height > 250) {
-      setState(() {
-        _errorMessage = 'Please enter a height between 100 and 250 cm.';
-      });
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
+    _heightFocusNode.unfocus();
 
     setState(() {
-      _isAnalyzing = true;
       _errorMessage = null;
+      _isAnalyzing = true;
     });
 
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    await Future<void>.delayed(
+      const Duration(milliseconds: 250),
+    );
 
     if (!mounted) return;
 
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => MeasurementResultsScreen(
+          customerId: widget.customerId,
           customerName: widget.customerName,
           gender: widget.gender,
           garmentName: widget.garmentName,
-          capturedPhoto: widget.capturedPhoto,
-          heightCm: height,
+          imagePath: widget.capturedPhoto.path,
+          customerHeightCm: height,
         ),
       ),
     );
@@ -107,460 +104,269 @@ class _HeightCalibrationScreenState extends State<HeightCalibrationScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF8FAFE),
       appBar: AppBar(
-        elevation: 0,
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111827),
+        elevation: 0,
+        foregroundColor: const Color(0xFF142A63),
         title: const Text(
-          'Height Calibration',
+          'Calibrate Measurement',
           style: TextStyle(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
           ),
         ),
+        centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            18,
+            20,
+            28,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment:
+            CrossAxisAlignment.start,
             children: [
-              _buildProgress(),
-
-              const SizedBox(height: 24),
-
-              const Text(
-                'One quick measurement',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF111827),
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'Tell TailorGo the customer’s real height. '
-                    'This helps convert the camera pose into approximate measurements.',
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.5,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              _buildPhotoCard(),
-
-              const SizedBox(height: 24),
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFBFDBFE),
-                  ),
+                  color: const Color(0xFFEAF2FF),
+                  borderRadius:
+                  BorderRadius.circular(22),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 42,
-                      height: 42,
+                      width: 50,
+                      height: 50,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB),
-                        borderRadius: BorderRadius.circular(12),
+                        color:
+                        const Color(0xFF2167E8),
+                        borderRadius:
+                        BorderRadius.circular(16),
                       ),
                       child: const Icon(
                         Icons.straighten_rounded,
                         color: Colors.white,
+                        size: 27,
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Expanded(
+                    const Expanded(
                       child: Text(
-                        'Use the customer’s actual height, preferably '
-                            'measured with a tape measure or height scale.',
+                        'One quick detail helps TailorGo turn the photo into real-world estimates.',
                         style: TextStyle(
+                          color: Color(0xFF142A63),
                           fontSize: 14,
-                          height: 1.45,
-                          color: Colors.blueGrey.shade800,
-                          fontWeight: FontWeight.w500,
+                          height: 1.35,
+                          fontWeight:
+                          FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 24),
-
+              const SizedBox(height: 26),
               const Text(
-                'Height',
+                'Customer height',
                 style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF111827),
+                  color: Color(0xFF10265A),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-
-              const SizedBox(height: 10),
-
+              const SizedBox(height: 8),
+              const Text(
+                'Enter the customer’s actual height for better measurement scaling.',
+                style: TextStyle(
+                  color: Color(0xFF60769D),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 22),
               TextField(
                 controller: _heightController,
-                keyboardType: const TextInputType.numberWithOptions(
+                focusNode: _heightFocusNode,
+                keyboardType:
+                const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                textInputAction: TextInputAction.done,
-                onChanged: (_) {
-                  if (_errorMessage != null) {
-                    setState(() {
-                      _errorMessage = null;
-                    });
-                  }
-                },
+                textInputAction:
+                TextInputAction.done,
+                onSubmitted: (_) =>
+                    _analyzePhoto(),
+                style: const TextStyle(
+                  color: Color(0xFF10265A),
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Enter height',
+                  hintText: '170',
                   suffixText: 'cm',
+                  suffixStyle: const TextStyle(
+                    color: Color(0xFF60769D),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
+                  contentPadding:
+                  const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 18,
                   ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius:
+                    BorderRadius.circular(18),
                     borderSide: const BorderSide(
-                      color: Color(0xFFE2E8F0),
+                      color: Color(0xFFDDE7F7),
                     ),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                  enabledBorder:
+                  OutlineInputBorder(
+                    borderRadius:
+                    BorderRadius.circular(18),
                     borderSide: const BorderSide(
-                      color: Color(0xFFE2E8F0),
+                      color: Color(0xFFDDE7F7),
                     ),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
+                  focusedBorder:
+                  OutlineInputBorder(
+                    borderRadius:
+                    BorderRadius.circular(18),
                     borderSide: const BorderSide(
-                      color: Color(0xFF2563EB),
+                      color: Color(0xFF2167E8),
                       width: 2,
                     ),
                   ),
+                  errorText: _errorMessage,
                 ),
               ),
-
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _errorMessage!,
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              const SizedBox(height: 22),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius:
+                  BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFDDE7F7),
                   ),
                 ),
-              ],
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'Common heights',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _commonHeights.map((height) {
-                  final selected =
-                      _heightController.text == height.toString();
-
-                  return GestureDetector(
-                    onTap: () => _selectHeight(height),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFF2563EB)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF2563EB)
-                              : const Color(0xFFE2E8F0),
-                        ),
-                      ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.photo_camera_back_rounded,
+                      color: Color(0xFF2167E8),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
                       child: Text(
-                        '$height cm',
-                        style: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFF334155),
-                          fontWeight: FontWeight.w700,
+                        'Photo ready for analysis • ${widget.garmentName}',
+                        style: const TextStyle(
+                          color: Color(0xFF10265A),
+                          fontSize: 13,
+                          fontWeight:
+                          FontWeight.w700,
                         ),
                       ),
                     ),
-                  );
-                }).toList(),
+                  ],
+                ),
               ),
-
-              const SizedBox(height: 32),
-
+              const SizedBox(height: 18),
+              Text(
+                'TailorGo will show estimates for review. They are not final tape measurements yet.',
+                style:
+                theme.textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF60769D),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 28),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isAnalyzing ? null : _analyzePhoto,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFF93C5FD),
-                    disabledForegroundColor: Colors.white,
-                    elevation: 0,
-                    minimumSize: const Size.fromHeight(58),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
+                height: 56,
+                child: ElevatedButton.icon(
+                  onPressed:
+                  _isAnalyzing
+                      ? null
+                      : _analyzePhoto,
+                  icon: _isAnalyzing
+                      ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child:
+                    CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                      : const Icon(
+                    Icons.auto_awesome_rounded,
+                  ),
+                  label: Text(
+                    _isAnalyzing
+                        ? 'Analyzing...'
+                        : 'Analyze Photo',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight:
+                      FontWeight.w800,
                     ),
                   ),
-                  child: _isAnalyzing
-                      ? const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          valueColor:
-                          AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Text(
-                        'Analyzing photo...',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  )
-                      : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.auto_awesome_rounded),
-                      SizedBox(width: 10),
-                      Text(
-                        'Analyze Photo',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                  style:
+                  ElevatedButton.styleFrom(
+                    backgroundColor:
+                    const Color(0xFF2167E8),
+                    foregroundColor:
+                    Colors.white,
+                    disabledBackgroundColor:
+                    const Color(0xFF8DB1F0),
+                    shape:
+                    RoundedRectangleBorder(
+                      borderRadius:
+                      BorderRadius.circular(18),
+                    ),
                   ),
                 ),
               ),
-
-              const SizedBox(height: 14),
-
+              const SizedBox(height: 18),
               Center(
-                child: Text(
-                  'TailorGo measures. The tailor decides.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF94A3B8),
-                    fontWeight: FontWeight.w600,
+                child: ClipRRect(
+                  borderRadius:
+                  BorderRadius.circular(16),
+                  child: Image.file(
+                    widget.capturedPhoto,
+                    height: 130,
+                    width: 100,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (_, error, stackTrace) =>
+                        Container(
+                          height: 130,
+                          width: 100,
+                          color:
+                          const Color(0xFFEAF2FF),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color:
+                            Color(0xFF2167E8),
+                            size: 42,
+                          ),
+                        ),
                   ),
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildProgress() {
-    return Column(
-      children: [
-        Row(
-          children: [
-            _stepIndicator(
-              number: '1',
-              label: 'Customer',
-              completed: true,
-            ),
-            _progressLine(completed: true),
-            _stepIndicator(
-              number: '2',
-              label: 'Garment',
-              completed: true,
-            ),
-            _progressLine(completed: true),
-            _stepIndicator(
-              number: '3',
-              label: 'Camera',
-              completed: true,
-            ),
-            _progressLine(completed: false),
-            _stepIndicator(
-              number: '4',
-              label: 'Measure',
-              completed: false,
-              active: true,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _stepIndicator({
-    required String number,
-    required String label,
-    required bool completed,
-    bool active = false,
-  }) {
-    final Color circleColor;
-
-    if (completed) {
-      circleColor = const Color(0xFF16A34A);
-    } else if (active) {
-      circleColor = const Color(0xFF2563EB);
-    } else {
-      circleColor = const Color(0xFFCBD5E1);
-    }
-
-    return Column(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: circleColor,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: completed
-                ? const Icon(
-              Icons.check_rounded,
-              size: 18,
-              color: Colors.white,
-            )
-                : Text(
-              number,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-            color: active
-                ? const Color(0xFF2563EB)
-                : const Color(0xFF64748B),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _progressLine({required bool completed}) {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.only(
-          left: 5,
-          right: 5,
-          bottom: 20,
-        ),
-        color: completed
-            ? const Color(0xFF16A34A)
-            : const Color(0xFFCBD5E1),
-      ),
-    );
-  }
-
-  Widget _buildPhotoCard() {
-    return Container(
-      width: double.infinity,
-      height: 250,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.file(
-            widget.capturedPhoto,
-            fit: BoxFit.cover,
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            bottom: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 11,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.68),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: Color(0xFF4ADE80),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${widget.customerName} • ${widget.garmentName}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

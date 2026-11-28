@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'camera_measurement_screen.dart';
 
 class MeasurementPreparationScreen extends StatelessWidget {
+  final String customerId;
   final String customerName;
   final String gender;
   final String garmentName;
@@ -9,6 +10,7 @@ class MeasurementPreparationScreen extends StatelessWidget {
 
   const MeasurementPreparationScreen({
     super.key,
+    required this.customerId,
     required this.customerName,
     required this.gender,
     required this.garmentName,
@@ -178,6 +180,7 @@ class MeasurementPreparationScreen extends StatelessWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => CameraMeasurementScreen(
+                          customerId: customerId,
                           customerName: customerName,
                           gender: gender,
                           garmentName: garmentName,
