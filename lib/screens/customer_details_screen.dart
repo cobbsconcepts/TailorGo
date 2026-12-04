@@ -5,16 +5,8 @@ import 'garment_selection_screen.dart';
 
 /// Gender options with associated display properties.
 enum Gender {
-  female(
-    label: 'Female',
-    subtitle: 'Women & girls',
-    icon: Icons.woman_rounded,
-  ),
-  male(
-    label: 'Male',
-    subtitle: 'Men & boys',
-    icon: Icons.man_rounded,
-  );
+  female(label: 'Female', subtitle: 'Women & girls', icon: Icons.woman_rounded),
+  male(label: 'Male', subtitle: 'Men & boys', icon: Icons.man_rounded);
 
   final String label;
   final String subtitle;
@@ -74,8 +66,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final customerId =
-          await TailorGoDatabase.instance.createCustomer(
+      final customerId = await TailorGoDatabase.instance.createCustomer(
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         gender: selectedGender.name,
@@ -83,7 +74,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
 
       if (!mounted) return;
 
-      Navigator.of(context).push(
+      final result = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => GarmentSelectionScreen(
             customerId: customerId,
@@ -92,14 +83,18 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           ),
         ),
       );
+
+      if (!mounted) return;
+
+      if (result == true) {
+        Navigator.of(context).pop(true);
+      }
     } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'We could not save this customer. Please try again.',
-          ),
+          content: Text('We could not save this customer. Please try again.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -122,10 +117,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: Color(0xFF111827),
-          ),
+          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF111827)),
         ),
         title: const Text(
           'New Measurement',
@@ -214,10 +206,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 19,
-                        ),
+                      : const Icon(Icons.arrow_forward_rounded, size: 19),
                   label: Text(
                     _isSaving ? 'Saving customer...' : 'Continue',
                     style: const TextStyle(
@@ -373,7 +362,10 @@ class _LabeledInputField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFF2563EB),
+                width: 1.5,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
@@ -381,7 +373,10 @@ class _LabeledInputField extends StatelessWidget {
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(15),
-              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFFEF4444),
+                width: 1.5,
+              ),
             ),
           ),
         ),
@@ -467,7 +462,9 @@ class _GenderCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: selected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+                color: selected
+                    ? const Color(0xFF2563EB)
+                    : const Color(0xFFE2E8F0),
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -478,7 +475,9 @@ class _GenderCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: selected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+                    color: selected
+                        ? const Color(0xFF2563EB)
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(
@@ -546,7 +545,9 @@ class _StepProgressIndicator extends StatelessWidget {
             height: 5,
             margin: EdgeInsets.only(right: index < totalSteps - 1 ? 6.0 : 0.0),
             decoration: BoxDecoration(
-              color: isActive ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
+              color: isActive
+                  ? const Color(0xFF2563EB)
+                  : const Color(0xFFE2E8F0),
               borderRadius: BorderRadius.circular(10),
             ),
           ),

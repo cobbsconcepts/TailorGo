@@ -1,8 +1,19 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+import 'firebase_options.dart';
+import 'services/sync_service.dart';
+import 'services/sync_refresh_notifier.dart';
 
 import 'screens/customer_details_screen.dart';
 import 'screens/customer_list_screen.dart';
+import 'screens/order_garment_selection_screen.dart';
+import 'screens/orders_screen.dart';
+import 'screens/account_screen.dart';
 
 class TailorGoColors {
   static const Color navy = Color(0xFF142A63);
@@ -26,7 +37,147 @@ class TailorGoColors {
   static const Color purple = Color(0xFF8067D8);
 }
 
-void main() {
+/// Starts synchronization when the user signs in, connectivity returns,
+/// or the app resumes.
+///
+/// Guest Mode is not synchronized.
+class SyncLifecycleManager with WidgetsBindingObserver {
+  SyncLifecycleManager();
+
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final Connectivity _connectivity = Connectivity();
+
+  StreamSubscription<User?>? _authSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
+  bool _started = false;
+  bool _syncInProgress = false;
+
+  DateTime? _lastSyncAttempt;
+
+  static const Duration _minimumSyncInterval = Duration(seconds: 10);
+
+  void start() {
+    if (_started) return;
+
+    _started = true;
+
+    WidgetsBinding.instance.addObserver(this);
+
+    // The auth stream emits the current authentication state and
+    // subsequently reports sign-in and sign-out changes.
+    _authSubscription = _auth.authStateChanges().listen(
+      (user) {
+        if (user != null) {
+          _requestSync();
+        }
+      },
+      onError: (Object error) {
+        debugPrint('TailorGo auth listener error: $error');
+      },
+    );
+
+    // Retry synchronization when internet connectivity becomes available.
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
+      (results) {
+        final hasConnection = results.any(
+          (result) => result != ConnectivityResult.none,
+        );
+
+        if (hasConnection && _auth.currentUser != null) {
+          _requestSync();
+        }
+      },
+      onError: (Object error) {
+        debugPrint('TailorGo connectivity listener error: $error');
+      },
+    );
+  }
+
+  Future<void> _requestSync() async {
+    if (!_started || _syncInProgress) return;
+
+    final user = _auth.currentUser;
+
+    // Never synchronize guest records.
+    if (user == null || user.uid.trim().isEmpty) return;
+
+    final now = DateTime.now();
+
+    if (_lastSyncAttempt != null &&
+        now.difference(_lastSyncAttempt!) < _minimumSyncInterval) {
+      return;
+    }
+
+    _syncInProgress = true;
+    _lastSyncAttempt = now;
+
+    try {
+      final connectivityResults = await _connectivity.checkConnectivity();
+
+      final hasConnection = connectivityResults.any(
+        (result) => result != ConnectivityResult.none,
+      );
+
+      if (!hasConnection) return;
+
+      // Check again in case the account changed while checking connectivity.
+      if (_auth.currentUser?.uid != user.uid) return;
+
+      final result = await SyncService.instance.syncNow();
+
+      debugPrint(
+        'TailorGo sync completed. '
+        'Uploaded: ${result.totalUploaded}. '
+        'Downloaded: ${result.totalDownloaded}.',
+      );
+
+      if (result.totalDownloaded > 0) {
+        SyncRefreshNotifier.notifySyncCompleted();
+      }
+    } catch (error, stackTrace) {
+      // A failed sync does not interrupt the app.
+      // The next connectivity event or app resume can retry it.
+      debugPrint('TailorGo synchronization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      _syncInProgress = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _auth.currentUser != null) {
+      _requestSync();
+    }
+  }
+
+  Future<void> dispose() async {
+    if (!_started) return;
+
+    _started = false;
+
+    WidgetsBinding.instance.removeObserver(this);
+
+    await _authSubscription?.cancel();
+    await _connectivitySubscription?.cancel();
+
+    _authSubscription = null;
+    _connectivitySubscription = null;
+  }
+}
+
+late final SyncLifecycleManager _syncLifecycleManager;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Start automatic synchronization only after Firebase is initialized.
+  _syncLifecycleManager = SyncLifecycleManager();
+  _syncLifecycleManager.start();
+
   runApp(const TailorGoApp());
 }
 
@@ -42,9 +193,7 @@ class TailorGoApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Inter',
         scaffoldBackgroundColor: TailorGoColors.page,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: TailorGoColors.blue,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: TailorGoColors.blue),
       ),
       home: const HomeScreen(),
     );
@@ -78,10 +227,43 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startMeasurement() {
     Navigator.push(
       context,
+      MaterialPageRoute(builder: (_) => const CustomerDetailsScreen()),
+    );
+  }
+
+  Future<void> _startNewOrder() async {
+    final customer = await Navigator.push<Map<String, dynamic>>(
+      context,
       MaterialPageRoute(
-        builder: (_) => const CustomerDetailsScreen(),
+        builder: (_) => const CustomerListScreen(selectForOrder: true),
       ),
     );
+
+    if (!mounted || customer == null) return;
+
+    final customerId = customer['id']?.toString();
+
+    if (customerId == null || customerId.isEmpty) return;
+
+    final customerName = customer['name']?.toString() ?? 'Customer';
+    final gender = customer['gender']?.toString() ?? '';
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrderGarmentSelectionScreen(
+          customerId: customerId,
+          customerName: customerName,
+          gender: gender,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 0;
+    });
   }
 
   Future<void> _openCustomers() async {
@@ -91,9 +273,41 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const CustomerListScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const CustomerListScreen()),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 0;
+    });
+  }
+
+  Future<void> _openOrders() async {
+    setState(() {
+      _selectedIndex = 2;
+    });
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 0;
+    });
+  }
+
+  Future<void> _openAccount() async {
+    setState(() {
+      _selectedIndex = 3;
+    });
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AccountScreen()),
     );
 
     if (!mounted) return;
@@ -125,30 +339,28 @@ class _HomeScreenState extends State<HomeScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               sliver: SliverList(
-                delegate: SliverChildListDelegate(
-                  [
-                    _buildBrandHeader(),
-                    const SizedBox(height: 20),
-                    _buildGreeting(),
-                    const SizedBox(height: 16),
-                    _buildSearchBar(),
-                    const SizedBox(height: 18),
-                    _buildHeroCard(),
-                    const SizedBox(height: 22),
-                    _buildSectionTitle('Quick Actions', null),
-                    const SizedBox(height: 12),
-                    _buildQuickActions(),
-                    const SizedBox(height: 26),
-                    _buildSectionTitle('Measure for', 'View all'),
-                    const SizedBox(height: 12),
-                    _buildGarmentGrid(),
-                    const SizedBox(height: 24),
-                    _buildLearningCard(),
-                    const SizedBox(height: 22),
-                    _buildFooter(),
-                    const SizedBox(height: 16),
-                  ],
-                ),
+                delegate: SliverChildListDelegate([
+                  _buildBrandHeader(),
+                  const SizedBox(height: 20),
+                  _buildGreeting(),
+                  const SizedBox(height: 16),
+                  _buildSearchBar(),
+                  const SizedBox(height: 18),
+                  _buildHeroCard(),
+                  const SizedBox(height: 22),
+                  _buildSectionTitle('Quick Actions', null),
+                  const SizedBox(height: 12),
+                  _buildQuickActions(),
+                  const SizedBox(height: 26),
+                  _buildSectionTitle('Measure for', 'View all'),
+                  const SizedBox(height: 12),
+                  _buildGarmentGrid(),
+                  const SizedBox(height: 24),
+                  _buildLearningCard(),
+                  const SizedBox(height: 22),
+                  _buildFooter(),
+                  const SizedBox(height: 16),
+                ]),
               ),
             ),
           ],
@@ -167,10 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 72,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            TailorGoColors.navy,
-            Color(0xFF1B3C88),
-          ],
+          colors: [TailorGoColors.navy, Color(0xFF1B3C88)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -220,9 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.16),
-              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -296,18 +503,12 @@ class _HomeScreenState extends State<HomeScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: TailorGoColors.border,
-        ),
+        border: Border.all(color: TailorGoColors.border),
       ),
       child: const Row(
         children: [
           SizedBox(width: 15),
-          Icon(
-            Icons.search_rounded,
-            color: TailorGoColors.muted,
-            size: 22,
-          ),
+          Icon(Icons.search_rounded, color: TailorGoColors.muted, size: 22),
           SizedBox(width: 10),
           Text(
             'Search customer or order',
@@ -502,7 +703,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icons.note_add_rounded,
           iconColor: TailorGoColors.greenDark,
           backgroundColor: TailorGoColors.green,
-          onTap: () => _showComingSoon('New Order'),
+          onTap: _startNewOrder,
         ),
         _quickActionCard(
           title: 'Deliveries',
@@ -539,11 +740,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.white.withValues(alpha: 0.72),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 21,
-                ),
+                child: Icon(icon, color: iconColor, size: 21),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -556,11 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_rounded,
-                color: iconColor,
-                size: 17,
-              ),
+              Icon(Icons.arrow_forward_rounded, color: iconColor, size: 17),
             ],
           ),
         ),
@@ -569,7 +762,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ------------------------------------------------------------
-  // MEASURE FOR — 2 x 2 GRID
+  // MEASURE FOR â€” 2 x 2 GRID
   // ------------------------------------------------------------
 
   Widget _buildGarmentGrid() {
@@ -616,9 +809,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: TailorGoColors.border,
-          ),
+          border: Border.all(color: TailorGoColors.border),
           boxShadow: [
             BoxShadow(
               color: TailorGoColors.navy.withValues(alpha: 0.035),
@@ -656,10 +847,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               flex: 4,
               child: Padding(
-                padding: const EdgeInsets.only(
-                  left: 3,
-                  right: 9,
-                ),
+                padding: const EdgeInsets.only(left: 3, right: 9),
                 child: Text(
                   title,
                   maxLines: 2,
@@ -739,10 +927,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextButton.styleFrom(
               backgroundColor: Colors.white.withValues(alpha: 0.75),
               foregroundColor: TailorGoColors.blue,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -751,16 +936,10 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Text(
                   'Learn',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
                 ),
                 SizedBox(width: 3),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 14,
-                ),
+                Icon(Icons.arrow_forward_rounded, size: 14),
               ],
             ),
           ),
@@ -776,16 +955,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildFooter() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 14,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            TailorGoColors.navy,
-            TailorGoColors.navyDark,
-          ],
+          colors: [TailorGoColors.navy, TailorGoColors.navyDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -874,9 +1047,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: TailorGoColors.navy.withValues(
-                              alpha: 0.25,
-                            ),
+                            color: TailorGoColors.navy.withValues(alpha: 0.25),
                             blurRadius: 12,
                             offset: const Offset(0, 5),
                           ),
@@ -896,12 +1067,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.receipt_long_rounded,
                   label: 'Orders',
                   selected: _selectedIndex == 2,
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = 2;
-                    });
-                    _showComingSoon('Orders');
-                  },
+                  onTap: _openOrders,
                 ),
               ),
               Expanded(
@@ -909,12 +1075,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.person_rounded,
                   label: 'Account',
                   selected: _selectedIndex == 3,
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = 3;
-                    });
-                    _showComingSoon('Account');
-                  },
+                  onTap: _openAccount,
                 ),
               ),
             ],
@@ -938,21 +1099,15 @@ class _HomeScreenState extends State<HomeScreen> {
           Icon(
             icon,
             size: 22,
-            color: selected
-                ? TailorGoColors.blue
-                : TailorGoColors.muted,
+            color: selected ? TailorGoColors.blue : TailorGoColors.muted,
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              color: selected
-                  ? TailorGoColors.blue
-                  : TailorGoColors.muted,
+              color: selected ? TailorGoColors.blue : TailorGoColors.muted,
               fontSize: 10.5,
-              fontWeight: selected
-                  ? FontWeight.w800
-                  : FontWeight.w600,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
           const SizedBox(height: 3),

@@ -15,8 +15,7 @@ class SleeveSelectionScreen extends StatefulWidget {
   });
 
   @override
-  State<SleeveSelectionScreen> createState() =>
-      _SleeveSelectionScreenState();
+  State<SleeveSelectionScreen> createState() => _SleeveSelectionScreenState();
 }
 
 class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
@@ -27,7 +26,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
   static const Color background = Color(0xFFF8FAFE);
   static const Color muted = Color(0xFF64748B);
 
-  void _continue() {
+  Future<void> _continue() async {
     final selected = _selectedSleeve;
 
     if (selected == null) {
@@ -40,7 +39,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
       return;
     }
 
-    Navigator.of(context).push(
+    final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => MeasurementPreparationScreen(
           customerId: widget.customerId,
@@ -51,6 +50,10 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
         ),
       ),
     );
+
+    if (!mounted || result != true) return;
+
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -64,9 +67,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
         centerTitle: true,
         title: const Text(
           'Men\'s Shirt',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       body: SafeArea(
@@ -80,7 +81,6 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                   children: [
                     _buildProgress(),
                     const SizedBox(height: 28),
-
                     const Text(
                       'What sleeve length?',
                       style: TextStyle(
@@ -90,9 +90,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                         height: 1.15,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
                       'Choose the sleeve style for this shirt so TailorGo can guide the measurement correctly.',
                       style: TextStyle(
@@ -102,9 +100,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-
                     const SizedBox(height: 26),
-
                     _buildSleeveCard(
                       title: 'Short Sleeve',
                       subtitle: 'Sleeve ends around the upper arm.',
@@ -112,9 +108,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                       value: 'Short Sleeve',
                       backgroundColor: const Color(0xFFEAF2FF),
                     ),
-
                     const SizedBox(height: 16),
-
                     _buildSleeveCard(
                       title: 'Long Sleeve',
                       subtitle: 'Sleeve extends down to the wrist.',
@@ -122,18 +116,14 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                       value: 'Long Sleeve',
                       backgroundColor: const Color(0xFFF3ECFF),
                     ),
-
                     const SizedBox(height: 24),
-
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(17),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFF7E8),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: const Color(0xFFFFE2A9),
-                        ),
+                        border: Border.all(color: const Color(0xFFFFE2A9)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,8 +144,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                           const SizedBox(width: 12),
                           const Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'About sleeve measurement',
@@ -185,31 +174,22 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                 ),
               ),
             ),
-
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(
-                  top: BorderSide(
-                    color: Color(0xFFE6EAF1),
-                  ),
-                ),
+                border: Border(top: BorderSide(color: Color(0xFFE6EAF1))),
               ),
               child: SizedBox(
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _selectedSleeve == null
-                      ? null
-                      : _continue,
+                  onPressed: _selectedSleeve == null ? null : _continue,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: blue,
-                    disabledBackgroundColor:
-                    const Color(0xFFD9E1F0),
+                    disabledBackgroundColor: const Color(0xFFD9E1F0),
                     foregroundColor: Colors.white,
-                    disabledForegroundColor:
-                    const Color(0xFF8A96AA),
+                    disabledForegroundColor: const Color(0xFF8A96AA),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(17),
@@ -226,10 +206,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                         ),
                       ),
                       SizedBox(width: 9),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 21,
-                      ),
+                      Icon(Icons.arrow_forward_rounded, size: 21),
                     ],
                   ),
                 ),
@@ -305,9 +282,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: selected ? 0.06 : 0.025,
-              ),
+              color: Colors.black.withValues(alpha: selected ? 0.06 : 0.025),
               blurRadius: selected ? 12 : 7,
               offset: const Offset(0, 4),
             ),
@@ -322,15 +297,9 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                 color: backgroundColor,
                 borderRadius: BorderRadius.circular(19),
               ),
-              child: Icon(
-                icon,
-                color: blue,
-                size: 38,
-              ),
+              child: Icon(icon, color: blue, size: 38),
             ),
-
             const SizedBox(width: 16),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,9 +325,7 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                 ],
               ),
             ),
-
             const SizedBox(width: 12),
-
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               width: 27,
@@ -367,18 +334,16 @@ class _SleeveSelectionScreenState extends State<SleeveSelectionScreen> {
                 shape: BoxShape.circle,
                 color: selected ? blue : Colors.transparent,
                 border: Border.all(
-                  color: selected
-                      ? blue
-                      : const Color(0xFFB8C3D4),
+                  color: selected ? blue : const Color(0xFFB8C3D4),
                   width: 2,
                 ),
               ),
               child: selected
                   ? const Icon(
-                Icons.check_rounded,
-                color: Colors.white,
-                size: 18,
-              )
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    )
                   : null,
             ),
           ],

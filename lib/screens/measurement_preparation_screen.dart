@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'camera_measurement_screen.dart';
+import 'manual_measurement_entry_screen.dart';
 
 class MeasurementPreparationScreen extends StatelessWidget {
   final String customerId;
@@ -17,6 +19,36 @@ class MeasurementPreparationScreen extends StatelessWidget {
     required this.garmentImageAsset,
   });
 
+  void _startCameraMeasurement(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CameraMeasurementScreen(
+          customerId: customerId,
+          customerName: customerName,
+          gender: gender,
+          garmentName: garmentName,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _startManualMeasurement(BuildContext context) async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ManualMeasurementEntryScreen(
+          customerId: customerId,
+          customerName: customerName,
+          gender: gender,
+          garmentName: garmentName,
+        ),
+      ),
+    );
+
+    if (!context.mounted || result != true) return;
+
+    Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -27,10 +59,7 @@ class MeasurementPreparationScreen extends StatelessWidget {
         foregroundColor: const Color(0xFF111827),
         title: const Text(
           'Prepare for Measurement',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
       ),
       body: SafeArea(
@@ -43,11 +72,9 @@ class MeasurementPreparationScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const _ProgressIndicator(),
-
                     const SizedBox(height: 22),
-
                     const Text(
-                      'Let’s get a good measurement',
+                      'Letâ€™s get a good measurement',
                       style: TextStyle(
                         fontSize: 27,
                         height: 1.15,
@@ -55,82 +82,59 @@ class MeasurementPreparationScreen extends StatelessWidget {
                         color: Color(0xFF111827),
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
-                      'A few simple preparations will help TailorGo capture the customer clearly.',
+                      'Choose how you want to measure this customer.',
                       style: TextStyle(
                         fontSize: 15,
                         height: 1.45,
                         color: Color(0xFF64748B),
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
                     _CustomerCard(
                       customerName: customerName,
                       garmentName: garmentName,
                       garmentImageAsset: garmentImageAsset,
                     ),
-
                     const SizedBox(height: 20),
-
                     const _InstructionCard(
                       icon: Icons.accessibility_new_rounded,
                       title: 'Full body visible',
-                      text:
-                      'Make sure the customer can be seen clearly from head to toe.',
+                      text: 'Make sure the customer can be seen clearly from head to toe.',
                     ),
-
                     const SizedBox(height: 12),
-
                     const _InstructionCard(
                       icon: Icons.wb_sunny_outlined,
                       title: 'Use good lighting',
-                      text:
-                      'Choose a bright place without strong shadows behind the customer.',
+                      text: 'Choose a bright place without strong shadows behind the customer.',
                     ),
-
                     const SizedBox(height: 12),
-
                     const _InstructionCard(
                       icon: Icons.checkroom_rounded,
                       title: 'Wear fitted clothing',
-                      text:
-                      'Avoid bulky jackets or loose clothing that can hide the body shape.',
+                      text: 'Avoid bulky jackets or loose clothing that can hide the body shape.',
                     ),
-
                     const SizedBox(height: 12),
-
                     const _InstructionCard(
                       icon: Icons.straighten_rounded,
                       title: 'Give enough space',
-                      text:
-                      'Place the phone far enough away so the entire body fits inside the camera guide.',
+                      text: 'Place the phone far enough away so the entire body fits inside the camera guide.',
                     ),
-
                     const SizedBox(height: 12),
-
                     const _InstructionCard(
                       icon: Icons.pan_tool_alt_rounded,
                       title: 'Stay naturally still',
-                      text:
-                      'Stand upright, look forward and keep your arms slightly away from the body.',
+                      text: 'Stand upright, look forward and keep your arms slightly away from the body.',
                     ),
-
                     const SizedBox(height: 20),
-
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: const Color(0xFFBFDBFE),
-                        ),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
                       ),
                       child: const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +163,6 @@ class MeasurementPreparationScreen extends StatelessWidget {
                 ),
               ),
             ),
-
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               decoration: const BoxDecoration(
@@ -172,39 +175,58 @@ class MeasurementPreparationScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CameraMeasurementScreen(
-                          customerId: customerId,
-                          customerName: customerName,
-                          gender: gender,
-                          garmentName: garmentName,
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _startCameraMeasurement(context),
+                      icon: const Icon(Icons.camera_alt_rounded),
+                      label: const Text(
+                        'Start Camera Measurement',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.camera_alt_rounded),
-                  label: const Text(
-                    'Start Camera Measurement',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                     ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _startManualMeasurement(context),
+                      icon: const Icon(Icons.edit_note_rounded),
+                      label: const Text(
+                        'Enter Measurements Manually',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2563EB),
+                        side: const BorderSide(
+                          color: Color(0xFF2563EB),
+                          width: 1.4,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ],
@@ -283,9 +305,7 @@ class _CustomerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
@@ -309,9 +329,7 @@ class _CustomerCard extends StatelessWidget {
               },
             ),
           ),
-
           const SizedBox(width: 14),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,9 +342,7 @@ class _CustomerCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
                 const SizedBox(height: 3),
-
                 Text(
                   customerName,
                   style: const TextStyle(
@@ -335,9 +351,7 @@ class _CustomerCard extends StatelessWidget {
                     color: Color(0xFF111827),
                   ),
                 ),
-
                 const SizedBox(height: 3),
-
                 Text(
                   garmentName,
                   style: const TextStyle(
@@ -374,9 +388,7 @@ class _InstructionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE2E8F0),
-        ),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,15 +400,9 @@ class _InstructionCard extends StatelessWidget {
               color: const Color(0xFFEFF6FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF2563EB),
-              size: 23,
-            ),
+            child: Icon(icon, color: const Color(0xFF2563EB), size: 23),
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,9 +415,7 @@ class _InstructionCard extends StatelessWidget {
                     color: Color(0xFF111827),
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   text,
                   style: const TextStyle(

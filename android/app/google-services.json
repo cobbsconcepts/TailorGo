@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "405656680905",
+    "project_id": "tailorgo-37c54",
+    "storage_bucket": "tailorgo-37c54.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:405656680905:android:28cd600658688212ac1018",
+        "android_client_info": {
+          "package_name": "com.tailorgo.app.tailor_go"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC68RcTgkuuC4d42ZVJXvPGNJgzGhZ3W88"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

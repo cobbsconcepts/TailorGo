@@ -1,12 +1,14 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/local/tailorgo_database.dart';
+import '../services/sync_refresh_notifier.dart';
 import 'customer_details_screen.dart';
 import 'customer_profile_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
-  const CustomerListScreen({super.key});
+  final bool selectForOrder;
+
+  const CustomerListScreen({super.key, this.selectForOrder = false});
 
   @override
   State<CustomerListScreen> createState() => _CustomerListScreenState();
@@ -22,11 +24,18 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   void initState() {
     super.initState();
+    SyncRefreshNotifier.revision.addListener(_onSyncDataChanged);
     _loadCustomers();
+  }
+
+  void _onSyncDataChanged() {
+    if (!mounted) return;
+    _loadCustomers(query: _searchController.text.trim());
   }
 
   @override
   void dispose() {
+    SyncRefreshNotifier.revision.removeListener(_onSyncDataChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -61,6 +70,11 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   }
 
   Future<void> _openCustomer(Map<String, dynamic> customer) async {
+    if (widget.selectForOrder) {
+      Navigator.pop(context, customer);
+      return;
+    }
+
     final customerId = customer['id']?.toString();
 
     if (customerId == null || customerId.isEmpty) return;
@@ -68,9 +82,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CustomerProfileScreen(
-          customerId: customerId,
-        ),
+        builder: (_) => CustomerProfileScreen(customerId: customerId),
       ),
     );
 
@@ -82,9 +94,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   Future<void> _addCustomer() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const CustomerDetailsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const CustomerDetailsScreen()),
     );
 
     if (!mounted) return;
@@ -132,12 +142,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         backgroundColor: const Color(0xFFF8FAFE),
         foregroundColor: const Color(0xFF10265A),
         elevation: 0,
-        title: const Text(
-          'Customers',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-          ),
+        title: Text(
+          widget.selectForOrder ? 'Select Customer' : 'Customers',
+          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
         ),
       ),
       body: SafeArea(
@@ -145,9 +152,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           children: [
             _buildSearchField(),
             _buildCustomerCount(),
-            Expanded(
-              child: _buildCustomerContent(),
-            ),
+            Expanded(child: _buildCustomerContent()),
           ],
         ),
       ),
@@ -174,10 +179,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         },
         decoration: InputDecoration(
           hintText: 'Search by name or phone',
-          hintStyle: const TextStyle(
-            color: Color(0xFF8797B2),
-            fontSize: 13,
-          ),
+          hintStyle: const TextStyle(color: Color(0xFF8797B2), fontSize: 13),
           prefixIcon: const Icon(
             Icons.search_rounded,
             color: Color(0xFF60769D),
@@ -204,10 +206,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(15),
-            borderSide: const BorderSide(
-              color: Color(0xFF2167E8),
-              width: 1.5,
-            ),
+            borderSide: const BorderSide(color: Color(0xFF2167E8), width: 1.5),
           ),
         ),
       ),
@@ -219,9 +218,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Row(
         children: [
-          const Text(
-            'Your customers',
-            style: TextStyle(
+          Text(
+            widget.selectForOrder ? 'Choose a customer' : 'Your customers',
+            style: const TextStyle(
               color: Color(0xFF10265A),
               fontSize: 16,
               fontWeight: FontWeight.w800,
@@ -245,9 +244,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   Widget _buildCustomerContent() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFF2167E8),
-        ),
+        child: CircularProgressIndicator(color: Color(0xFF2167E8)),
       );
     }
 
@@ -261,9 +258,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     return RefreshIndicator(
       color: const Color(0xFF2167E8),
-      onRefresh: () => _loadCustomers(
-        query: _searchController.text.trim(),
-      ),
+      onRefresh: () => _loadCustomers(query: _searchController.text.trim()),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
         itemCount: _customers.length,
@@ -291,9 +286,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(
-              color: const Color(0xFFDDE7F7),
-            ),
+            border: Border.all(color: const Color(0xFFDDE7F7)),
           ),
           child: Row(
             children: [
@@ -350,11 +343,18 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF8797B2),
-                size: 25,
-              ),
+              if (widget.selectForOrder)
+                const Icon(
+                  Icons.check_circle_outline_rounded,
+                  color: Color(0xFF2167E8),
+                  size: 23,
+                )
+              else
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF8797B2),
+                  size: 25,
+                ),
             ],
           ),
         ),
@@ -395,9 +395,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isSearching
-                  ? 'Try another name or phone number.'
-                  : 'Add your first customer to start keeping their details in one place.',
+              isSearching ? 'Try another name or phone number.' : 'Add your first customer to start keeping their details in one place.',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Color(0xFF60769D),
@@ -446,16 +444,12 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF60769D),
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Color(0xFF60769D), fontSize: 13),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: () => _loadCustomers(
-                query: _searchController.text.trim(),
-              ),
+              onPressed: () =>
+                  _loadCustomers(query: _searchController.text.trim()),
               child: const Text('Try Again'),
             ),
           ],

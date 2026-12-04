@@ -16,12 +16,10 @@ class GarmentSelectionScreen extends StatefulWidget {
   });
 
   @override
-  State<GarmentSelectionScreen> createState() =>
-      _GarmentSelectionScreenState();
+  State<GarmentSelectionScreen> createState() => _GarmentSelectionScreenState();
 }
 
-class _GarmentSelectionScreenState
-    extends State<GarmentSelectionScreen> {
+class _GarmentSelectionScreenState extends State<GarmentSelectionScreen> {
   int? _selectedIndex;
 
   final List<_GarmentOption> _garments = const [
@@ -47,11 +45,44 @@ class _GarmentSelectionScreenState
     ),
   ];
 
+  Future<void> _continue() async {
+    if (_selectedIndex == null) return;
+
+    final selected = _garments[_selectedIndex!];
+    final bool? result;
+
+    if (selected.name == "Men's Shirt") {
+      result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SleeveSelectionScreen(
+            customerId: widget.customerId,
+            customerName: widget.customerName,
+            gender: widget.gender,
+          ),
+        ),
+      );
+    } else {
+      result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => MeasurementPreparationScreen(
+            customerId: widget.customerId,
+            customerName: widget.customerName,
+            gender: widget.gender,
+            garmentName: selected.name,
+            garmentImageAsset: selected.asset,
+          ),
+        ),
+      );
+    }
+
+    if (!mounted || result != true) return;
+
+    Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final selected = _selectedIndex == null
-        ? null
-        : _garments[_selectedIndex!];
+    final selected = _selectedIndex == null ? null : _garments[_selectedIndex!];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -61,9 +92,7 @@ class _GarmentSelectionScreenState
         elevation: 0,
         title: const Text(
           'Choose Garment',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         centerTitle: true,
       ),
@@ -71,15 +100,9 @@ class _GarmentSelectionScreenState
         child: Column(
           children: [
             _buildProgress(),
-
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  20,
-                  20,
-                  24,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -91,9 +114,7 @@ class _GarmentSelectionScreenState
                         color: Color(0xFF111827),
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     Text(
                       'Choose the garment so TailorGo knows which measurements are needed.',
                       style: TextStyle(
@@ -102,46 +123,29 @@ class _GarmentSelectionScreenState
                         color: Colors.grey.shade600,
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
                     GridView.builder(
                       shrinkWrap: true,
-                      physics:
-                      const NeverScrollableScrollPhysics(),
+                      physics: const NeverScrollableScrollPhysics(),
                       itemCount: _garments.length,
                       gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
-                        childAspectRatio: 0.88,
-                      ),
-                      itemBuilder: (
-                          context,
-                          index,
-                          ) {
-                        return _buildGarmentCard(
-                          index,
-                          _garments[index],
-                        );
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                            childAspectRatio: 0.88,
+                          ),
+                      itemBuilder: (context, index) {
+                        return _buildGarmentCard(index, _garments[index]);
                       },
                     ),
-
                     const SizedBox(height: 22),
-
-                    if (selected != null)
-                      _buildSelectionInfo(
-                        selected.name,
-                      ),
+                    if (selected != null) _buildSelectionInfo(selected.name),
                   ],
                 ),
               ),
             ),
-
-            _buildContinueButton(
-              selected,
-            ),
+            _buildContinueButton(selected),
           ],
         ),
       ),
@@ -154,35 +158,20 @@ class _GarmentSelectionScreenState
 
   Widget _buildProgress() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          _progressStep(
-            label: 'Customer',
-            active: true,
-          ),
+          _progressStep(label: 'Customer', active: true),
           _progressLine(),
-          _progressStep(
-            label: 'Garment',
-            active: true,
-          ),
+          _progressStep(label: 'Garment', active: true),
           _progressLine(),
-          _progressStep(
-            label: 'Camera',
-            active: false,
-          ),
+          _progressStep(label: 'Camera', active: false),
         ],
       ),
     );
   }
 
-  Widget _progressStep({
-    required String label,
-    required bool active,
-  }) {
+  Widget _progressStep({required String label, required bool active}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -190,19 +179,13 @@ class _GarmentSelectionScreenState
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: active
-                ? const Color(0xFF2563EB)
-                : const Color(0xFFE2E8F0),
+            color: active ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
             shape: BoxShape.circle,
           ),
           child: Icon(
-            active
-                ? Icons.check_rounded
-                : Icons.circle_outlined,
+            active ? Icons.check_rounded : Icons.circle_outlined,
             size: 17,
-            color: active
-                ? Colors.white
-                : const Color(0xFF94A3B8),
+            color: active ? Colors.white : const Color(0xFF94A3B8),
           ),
         ),
         const SizedBox(height: 5),
@@ -210,12 +193,8 @@ class _GarmentSelectionScreenState
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: active
-                ? FontWeight.w700
-                : FontWeight.w500,
-            color: active
-                ? const Color(0xFF2563EB)
-                : const Color(0xFF94A3B8),
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? const Color(0xFF2563EB) : const Color(0xFF94A3B8),
           ),
         ),
       ],
@@ -236,10 +215,7 @@ class _GarmentSelectionScreenState
   // GARMENT CARD
   // ===========================================================================
 
-  Widget _buildGarmentCard(
-      int index,
-      _GarmentOption garment,
-      ) {
+  Widget _buildGarmentCard(int index, _GarmentOption garment) {
     final selected = _selectedIndex == index;
 
     return GestureDetector(
@@ -254,16 +230,12 @@ class _GarmentSelectionScreenState
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected
-                ? const Color(0xFF2563EB)
-                : const Color(0xFFE2E8F0),
+            color: selected ? const Color(0xFF2563EB) : const Color(0xFFE2E8F0),
             width: selected ? 2 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: selected ? 0.08 : 0.04,
-              ),
+              color: Colors.black.withValues(alpha: selected ? 0.08 : 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -282,32 +254,24 @@ class _GarmentSelectionScreenState
                         garment.asset,
                         width: double.infinity,
                         fit: BoxFit.contain,
-                        errorBuilder: (
-                            context,
-                            error,
-                            stackTrace,
-                            ) {
+                        errorBuilder: (context, error, stackTrace) {
                           return Container(
                             width: double.infinity,
                             decoration: BoxDecoration(
                               color: const Color(0xFFF1F5F9),
-                              borderRadius:
-                              BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(
                               garment.icon,
                               size: 60,
-                              color:
-                              const Color(0xFF2563EB),
+                              color: const Color(0xFF2563EB),
                             ),
                           );
                         },
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 10),
-
                   Text(
                     garment.name,
                     textAlign: TextAlign.center,
@@ -322,7 +286,6 @@ class _GarmentSelectionScreenState
                 ],
               ),
             ),
-
             if (selected)
               Positioned(
                 top: 10,
@@ -351,11 +314,8 @@ class _GarmentSelectionScreenState
   // SELECTION INFO
   // ===========================================================================
 
-  Widget _buildSelectionInfo(
-      String garmentName,
-      ) {
-    final bool isMenShirt =
-        garmentName == "Men's Shirt";
+  Widget _buildSelectionInfo(String garmentName) {
+    final bool isMenShirt = garmentName == "Men's Shirt";
 
     return Container(
       width: double.infinity,
@@ -363,17 +323,12 @@ class _GarmentSelectionScreenState
       decoration: BoxDecoration(
         color: const Color(0xFFEFF6FF),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFFBFDBFE),
-        ),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: Color(0xFF2563EB),
-          ),
+          const Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -396,18 +351,11 @@ class _GarmentSelectionScreenState
   // CONTINUE
   // ===========================================================================
 
-  Widget _buildContinueButton(
-      _GarmentOption? selected,
-      ) {
+  Widget _buildContinueButton(_GarmentOption? selected) {
     final enabled = selected != null;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        20,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -422,62 +370,20 @@ class _GarmentSelectionScreenState
         width: double.infinity,
         height: 54,
         child: ElevatedButton(
-          onPressed: enabled
-              ? () {
-            if (selected.name == "Men's Shirt") {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      SleeveSelectionScreen(
-                        customerId: widget.customerId,
-                        customerName:
-                        widget.customerName,
-                        gender: widget.gender,
-                      ),
-                ),
-              );
-              return;
-            }
-
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    MeasurementPreparationScreen(
-                      customerId: widget.customerId,
-                      customerName:
-                      widget.customerName,
-                      gender: widget.gender,
-                      garmentName:
-                      selected.name,
-                      garmentImageAsset:
-                      selected.asset,
-                    ),
-              ),
-            );
-          }
-              : null,
+          onPressed: enabled ? _continue : null,
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF2563EB),
-            disabledBackgroundColor:
-            const Color(0xFFE2E8F0),
+            disabledBackgroundColor: const Color(0xFFE2E8F0),
             foregroundColor: Colors.white,
-            disabledForegroundColor:
-            const Color(0xFF94A3B8),
+            disabledForegroundColor: const Color(0xFF94A3B8),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
           ),
           child: Text(
-            enabled
-                ? 'Continue'
-                : 'Choose a Garment',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+            enabled ? 'Continue' : 'Choose a Garment',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
         ),
       ),
